@@ -1,0 +1,2269 @@
+class ZCL_SAMPLE_AFS_PR_CREATE definition
+  public
+  final
+  create public .
+
+public section.
+
+  interfaces /NEPTUNE/IF_NAD_SERVER .
+
+  types:
+    BEGIN OF ty_address,
+        ad_adrnr      TYPE adrn2,
+        ad_title      TYPE ad_title,
+        ad_name1      TYPE ad_name1,
+        ad_name2      TYPE ad_name2,
+        ad_city1      TYPE ad_city1,
+        ad_post_code1 TYPE ad_pstcd1,
+        ad_street     TYPE ad_street,
+        ad_house_num1 TYPE ad_hsnm1,
+        ad_country    TYPE land1,
+        ad_region     TYPE regio,
+      END OF ty_address .
+  types:
+    BEGIN OF ty_lfa1,
+        lifnr TYPE lfa1-lifnr,
+        name1 TYPE lfa1-name1,
+        ekorg TYPE lfm1-ekorg,
+        waers TYPE lfm1-waers.
+        INCLUDE TYPE ty_address.
+      TYPES: END OF ty_lfa1 .
+  types:
+    BEGIN OF ty_uom,
+        meins	TYPE msehi,
+        mseh3 TYPE mseh3,
+        mseht	TYPE mseht,
+      END OF ty_uom .
+  types:
+    BEGIN OF ty_material_uom,
+        matnr	TYPE matnr,
+        meins	TYPE lrmei,
+        mseh3 TYPE mseh3,
+        mseht	TYPE mseht,
+      END OF ty_material_uom .
+  types:
+    BEGIN OF ty_t001w,
+        werks TYPE t001w-werks,
+        name1 TYPE t001w-name1.
+        INCLUDE TYPE ty_address.
+      TYPES: END OF ty_t001w .
+  types:
+    BEGIN OF ty_t001,
+        bukrs TYPE t001-bukrs,
+        butxt TYPE t001-butxt,
+        land1 TYPE land1,
+      END OF ty_t001 .
+  types:
+    BEGIN OF ty_t161t,
+        bstyp TYPE bstyp,
+        bsart TYPE t161t-bsart,
+        pargr TYPE pargr,
+        brefn TYPE brefn,
+        batxt TYPE t161t-batxt,
+      END OF ty_t161t .
+  types:
+    BEGIN OF ty_t024e,
+        ekorg  TYPE t024e-ekorg,
+        ekotx  TYPE t024e-ekotx,
+        bukrs  TYPE bukrs,
+        filter TYPE string,
+      END OF ty_t024e .
+  types:
+    BEGIN OF ty_t024,
+        ekgrp  TYPE t024-ekgrp,
+        eknam  TYPE t024-eknam,
+        filter TYPE string,
+      END OF ty_t024 .
+  types:
+    BEGIN OF ty_marc,
+        matnr  TYPE marc-matnr,
+        werks  TYPE marc-werks,
+        ekgrp  TYPE marc-ekgrp,
+        maktx  TYPE makt-maktx,
+        bukrs  TYPE t001k-bukrs,
+        meins  TYPE mara-meins,
+        matkl  TYPE mara-matkl,
+        lbkum  TYPE mbew-lbkum,
+        verpr  TYPE mbew-verpr,
+        eindt  TYPE eket-eindt,
+        bklas  TYPE t023-bklas,
+        filter TYPE string,
+      END OF ty_marc .
+  types:
+    tt_marc TYPE STANDARD TABLE OF ty_marc .
+  types:
+    BEGIN OF ty_m_kostn,
+        kostl  TYPE m_kostn-kostl,
+        bukrs  TYPE m_kostn-bukrs,
+        mctxt  TYPE m_kostn-mctxt,
+        filter TYPE string,
+      END OF ty_m_kostn .
+  types:
+    BEGIN OF ty_storage_loc,
+        werks	TYPE werks_d,
+        lgort	TYPE lgort_d,
+        lgobe	TYPE lgobe,
+      END OF ty_storage_loc .
+  types:
+    BEGIN OF ty_item_cat,
+        bsart TYPE v_t161p-bsart,
+        bstyp TYPE v_t161p-bstyp,
+        pstyp TYPE v_t161p-pstyp,
+        batxt TYPE v_t161p-batxt,
+        epstp TYPE v_t161p-epstp,
+        ptext TYPE v_t161p-ptext,
+      END OF ty_item_cat .
+  types:
+    tt_item_cat TYPE STANDARD TABLE OF ty_item_cat .
+  types:
+    BEGIN OF ty_accassgn_cat,
+        pstyp TYPE t163a-pstyp,
+        knttp TYPE t163a-knttp,
+        knttx TYPE t163i-knttx,
+      END OF ty_accassgn_cat .
+  types:
+    tt_accassgn_cat TYPE STANDARD TABLE OF ty_accassgn_cat .
+  types:
+    BEGIN OF ty_mbew,
+        matnr TYPE mbew-matnr,
+        bwkey TYPE mbew-bwkey,
+        price TYPE mbew-verpr,
+      END OF ty_mbew .
+  types:
+    tt_mbew TYPE STANDARD TABLE OF ty_mbew .
+  types:
+    BEGIN OF ty_co_area_master,
+        bukrs TYPE t001-bukrs,
+        ekorg TYPE t024e-ekorg,
+        gsber TYPE tka02-gsber,
+        kokrs TYPE tka02-kokrs,
+      END OF ty_co_area_master .
+  types:
+    tt_co_area_master TYPE STANDARD TABLE OF ty_co_area_master .
+  types:
+* BAPI Structures
+    BEGIN OF ty_pr_header,
+        pr_type    TYPE bsart,
+        create_ind TYPE estkz,
+        item_intvl TYPE pincr,
+        last_item  TYPE lponr,
+        frgst      TYPE frgst,
+        frggr      TYPE frggr,
+        cocode     TYPE bukrs,
+      END OF ty_pr_header .
+  types:
+    tt_pr_header TYPE STANDARD TABLE OF ty_pr_header .
+  types:
+    BEGIN OF ty_pr_item,
+        preq_item      TYPE bnfpo,
+        pur_group      TYPE ekgrp,
+        preq_name      TYPE afnam,
+        material       TYPE matnr18,
+        short_text     TYPE txz01,
+        plant          TYPE ewerk,
+        store_loc      TYPE lgort_d,
+        matl_group     TYPE matkl,
+        quantity       TYPE bamng,
+        unit           TYPE bamei,
+        preq_date      TYPE badat,
+        del_datcat_ext TYPE lpein,
+        deliv_date     TYPE eindt,
+        preq_price     TYPE bapicurext,
+        price_unit     TYPE epein,
+        item_cat       TYPE pstyp,
+        acctasscat     TYPE knttp,
+        des_vendor     TYPE wlief,
+        purch_org      TYPE ekorg,
+        item_value     TYPE dmbtr_cs,
+        currency       TYPE waers,
+        plant_txt      TYPE char20,
+        store_loc_txt  TYPE char20,
+        matl_group_txt TYPE char20,
+        item_cat_txt   TYPE char20,
+        acctasscat_txt TYPE char20,
+        des_vendor_txt TYPE char20,
+        material_txt   TYPE char20,
+        gl_txt         TYPE char20,
+        cc_txt         TYPE char20,
+        wbs_txt        TYPE char20,
+        ord_txt        TYPE char20,
+        fund_txt       TYPE char20,
+        pc_txt         TYPE char20,
+        fc_txt         TYPE char20,
+        fa_txt         TYPE char20,
+        grant_txt      TYPE char20,
+        bp_txt         TYPE char20,
+        fp_txt         TYPE char20,
+        ci_txt         TYPE char20,
+        mat_purchase   TYPE /neptune/boolean,
+      END OF ty_pr_item .
+  types:
+    tt_pr_item TYPE STANDARD TABLE OF ty_pr_item .
+  types:
+    BEGIN OF ty_pr_item_aac,
+        preq_item     TYPE bnfpo,
+        delete_ind    TYPE kloek,
+        quantity      TYPE menge_d,
+        distr_perc    TYPE vproz,
+        net_value     TYPE bapicurext,
+        gl_account    TYPE saknr,
+        bus_area      TYPE gsber,
+        costcenter    TYPE kostl,
+        sd_doc        TYPE vbeln,
+        itm_number    TYPE posnr_va,
+        asset_no      TYPE anln1,
+        sub_number    TYPE anln2,
+        orderid       TYPE aufnr,
+        gr_rcpt       TYPE wempf,
+        unload_pt     TYPE ablad,
+        co_code       TYPE bukrs,
+        co_area       TYPE kokrs,
+        profit_ctr    TYPE prctr,
+        wbs_element   TYPE ps_posid,
+        network       TYPE nplnr,
+        cmmt_item     TYPE fipos,
+        fipex         TYPE fm_fipex,
+        funds_ctr     TYPE fistl,
+        fund          TYPE bp_geber,
+        func_area     TYPE fkber,
+        grant_nbr     TYPE gm_grant_nbr,
+        budget_period TYPE fm_budget_period,
+        kblnr         TYPE kblnr_fi,
+        kblpos        TYPE kblpos,
+      END OF ty_pr_item_aac .
+  types:
+    tt_pr_item_aac TYPE STANDARD TABLE OF ty_pr_item_aac .
+  types:
+    BEGIN OF ty_item_aac_field_list,
+        fieldname_gfn   TYPE char30,
+        fieldname_mm    TYPE char30,
+        fieldstatus_mm  TYPE char1,
+        fieldstatus_fio TYPE int1,
+      END OF ty_item_aac_field_list .
+  types:
+    tt_item_aac_field_list TYPE STANDARD TABLE OF ty_item_aac_field_list .
+  types:
+    BEGIN OF ty_approvers,
+        preq_item  TYPE bnfpo,
+        item_value TYPE dmbtr_cs,
+        currency   TYPE waers,
+        short_text TYPE txz01,
+        frgco      TYPE frgco,
+        frggr      TYPE frggr,
+        frggt      TYPE frggt,
+        frgsx      TYPE frgsx,
+        frgxt      TYPE frgxt,
+        frgkz      TYPE frgkz,
+        fkztx      TYPE fkztx,
+        amnt_frm   TYPE dmbtr_cs,
+        amnt_to    TYPE dmbtr_cs,
+      END OF ty_approvers .
+  types:
+    tt_approvers TYPE STANDARD TABLE OF ty_approvers .
+  types:
+    BEGIN OF ty_messages,
+        type       TYPE bapi_mtype,
+        id         TYPE symsgid,
+        number     TYPE symsgno,
+        message    TYPE bapi_msg,
+        log_no     TYPE balognr,
+        log_msg_no TYPE balmnr,
+        message_v1 TYPE symsgv,
+        message_v2 TYPE symsgv,
+        message_v3 TYPE symsgv,
+        message_v4 TYPE symsgv,
+        parameter  TYPE bapi_param,
+        row        TYPE bapi_line,
+        field      TYPE bapi_fld,
+        system     TYPE bapilogsys,
+      END OF ty_messages .
+  types:
+    tt_messages TYPE STANDARD TABLE OF ty_messages .
+  types:
+    BEGIN OF ty_rel_status,
+        preq_item  TYPE bnfpo,
+        item_value TYPE gswrt,
+        currency   TYPE waers,
+        frgco      TYPE frgco,
+        frggr      TYPE frggr,
+        frggt      TYPE frggt,
+        frgsx      TYPE frgsx,
+        frgxt      TYPE frgxt,
+        frgkz      TYPE frgkz,
+        fkztx      TYPE fkztx,
+        otype      TYPE otype,
+        objid      TYPE sobid,
+        short      TYPE short_d,
+        stext      TYPE stext,
+        approved   TYPE char1,
+        sort_seq   TYPE i,
+        amnt_frm   TYPE dmbtr_cs,
+        amnt_to    TYPE dmbtr_cs,
+      END OF ty_rel_status .
+  types:
+    tt_rel_status TYPE STANDARD TABLE OF ty_rel_status .
+  types:
+    BEGIN OF ty_field_control,
+        preq_item TYPE bnfpo,
+        fieldname TYPE fieldname,
+        mandatory TYPE /neptune/boolean,
+        optional  TYPE /neptune/boolean,
+        display   TYPE /neptune/boolean,
+        hidden    TYPE /neptune/boolean,
+      END OF ty_field_control .
+  types:
+    tt_field_control TYPE STANDARD TABLE OF ty_field_control .
+  types:
+    BEGIN OF ty_gl,
+        bukrs TYPE bukrs,
+        saknr TYPE saknr,
+        xbilk TYPE xbilk,
+        ktopl TYPE ktopl,
+        txt50 TYPE txt50_skat,
+      END OF ty_gl .
+  types:
+    tt_gl TYPE STANDARD TABLE OF ty_gl .
+  types:
+    BEGIN OF ty_costcenter,
+        kostl TYPE csks-kostl,
+        kokrs TYPE csks-kokrs,
+        bukrs TYPE csks-bukrs,
+        gsber TYPE csks-gsber,
+        prctr TYPE csks-prctr,
+        ktext TYPE cskt-ktext,
+        mctxt TYPE cskt-mctxt,
+      END OF ty_costcenter .
+  types:
+    tt_costcenter TYPE STANDARD TABLE OF ty_costcenter .
+  types:
+    BEGIN OF ty_acc_cat_txt,
+        knttp TYPE knttp,
+        knttx TYPE knttx,
+      END OF ty_acc_cat_txt .
+  types:
+    tt_acc_cat_txt TYPE SORTED TABLE OF ty_acc_cat_txt WITH UNIQUE KEY knttp .
+  types:
+    BEGIN OF ty_mat_group_txt,
+        matkl TYPE matkl,
+        wgbez	TYPE wgbez,
+        bklas TYPE t023-bklas,
+      END OF ty_mat_group_txt .
+  types:
+    tt_mat_group_txt TYPE SORTED TABLE OF ty_mat_group_txt WITH UNIQUE KEY matkl .
+  types:
+    BEGIN OF ty_uom_ext,
+        meins	TYPE msehi,
+        mseh3	TYPE mseh3,
+        mseht TYPE mseht,
+      END OF ty_uom_ext .
+  types:
+    tt_uom TYPE STANDARD TABLE OF ty_uom_ext .
+  types:
+    tt_material_uom TYPE STANDARD TABLE OF ty_material_uom .
+  types:
+    BEGIN OF ty_purch_org_list,
+        ekorg TYPE t024e-ekorg,
+        ekotx TYPE t024e-ekotx,
+        bukrs TYPE bukrs,
+      END OF ty_purch_org_list .
+  types:
+    tt_purch_org_list TYPE STANDARD TABLE OF ty_purch_org_list .
+  types:
+    BEGIN OF ty_purch_group_txt,
+        ekgrp TYPE ekgrp,
+        eknam	TYPE eknam,
+      END OF ty_purch_group_txt .
+  types:
+    tt_purch_group_txt TYPE SORTED TABLE OF ty_purch_group_txt WITH UNIQUE KEY ekgrp .
+  types:
+    BEGIN OF ty_plant_addr_txt,
+        werks TYPE t001w-werks,
+        name1 TYPE t001w-name1,
+        ekorg TYPE t024w-ekorg,
+        bwkey TYPE t001w-bwkey,
+        bwmod TYPE t001k-bwmod,
+        bukrs TYPE t001-bukrs,
+        ktopl TYPE t001-ktopl,
+      END OF ty_plant_addr_txt .
+  types:
+    tt_plant_addr_txt TYPE STANDARD TABLE OF ty_plant_addr_txt .
+  types:
+    BEGIN OF ty_cocode_txt,
+        bukrs	TYPE bukrs,
+        butxt	TYPE butxt,
+        land1 TYPE land1,
+        waers TYPE waers,
+      END OF ty_cocode_txt .
+  types:
+    tt_cocode_txt TYPE SORTED TABLE OF ty_cocode_txt WITH UNIQUE KEY bukrs .
+  types:
+    BEGIN OF ty_storage_loc_txt,
+        werks	TYPE werks_d,
+        lgort	TYPE lgort_d,
+        lgobe	TYPE lgobe,
+      END OF ty_storage_loc_txt .
+  types:
+    tt_storage_loc_txt TYPE SORTED TABLE OF ty_storage_loc_txt WITH UNIQUE KEY werks lgort .
+  types:
+    BEGIN OF ty_doc_type_txt,
+        bstyp TYPE bstyp,
+        bsart TYPE t161t-bsart,
+        pargr TYPE pargr,
+        brefn TYPE brefn,
+        batxt TYPE t161t-batxt,
+      END OF ty_doc_type_txt .
+  types:
+    tt_doc_type_txt TYPE SORTED TABLE OF ty_doc_type_txt WITH UNIQUE KEY bsart .
+  types:
+    BEGIN OF ty_vendor_addr,
+        lifnr TYPE lfa1-lifnr,
+        name1 TYPE lfa1-name1,
+        ekorg TYPE lfm1-ekorg,
+        waers TYPE lfm1-waers.
+        INCLUDE TYPE ty_address.
+      TYPES: END OF ty_vendor_addr .
+  types:
+    tt_vendor_addr TYPE STANDARD TABLE OF ty_vendor_addr .
+  types:
+    BEGIN OF ty_fund,
+        bukrs   TYPE bukrs,
+        fikrs	  TYPE fikrs,
+        fincode TYPE bp_geber,
+        datab   TYPE fm_datab,
+        datbis  TYPE fm_datbis,
+        type    TYPE fm_fundtype,
+        bezeich	TYPE fm_bezeich,
+      END OF ty_fund .
+  types:
+    tt_fund TYPE STANDARD TABLE OF ty_fund .
+  types:
+    BEGIN OF ty_m_ordea,
+        aufnr TYPE aufk-aufnr,
+        ktext TYPE aufk-ktext,
+        bukrs TYPE aufk-bukrs,
+        kokrs TYPE aufk-kokrs,
+      END OF ty_m_ordea .
+  types:
+    tt_m_ordea TYPE STANDARD TABLE OF ty_m_ordea .
+  types:
+    BEGIN OF ty_func_area,
+        fkber TYPE  fkber,
+        fkbtx	TYPE fkbtx,
+      END OF ty_func_area .
+  types:
+    tt_func_area TYPE STANDARD TABLE OF ty_func_area .
+  types:
+    BEGIN OF ty_wbs,
+        pspnr TYPE ps_posnr,
+        posid TYPE ps_posid,
+        post1 TYPE ps_post1,
+        pbukr TYPE ps_pbukr,
+        pkokr TYPE ps_pkokr,
+      END OF ty_wbs .
+  types:
+    tt_wbs TYPE STANDARD TABLE OF ty_wbs .
+  types:
+    BEGIN OF ty_asset,
+        bukrs   TYPE bukrs,
+        anln1   TYPE anln1,
+        anlhtxt TYPE anlhtxt,
+      END OF ty_asset .
+  types:
+    tt_asset TYPE STANDARD TABLE OF ty_asset .
+  types:
+    BEGIN OF ty_asset_sub,
+        bukrs TYPE bukrs,
+        anln1 TYPE anln1,
+        anln2 TYPE anln2,
+        txt50 TYPE txa50_anlt,
+      END OF ty_asset_sub .
+  types:
+    tt_asset_sub TYPE STANDARD TABLE OF ty_asset_sub .
+  types:
+      " Business Area
+    BEGIN OF ty_bus_area,
+        gsber TYPE gsber,
+        gtext TYPE gtext,
+      END OF ty_bus_area .
+  types:
+    tt_bus_area TYPE STANDARD TABLE OF ty_bus_area .
+  types:
+    BEGIN OF ty_profit_ctr,
+        prctr TYPE prctr,
+        bukrs TYPE bukrs,
+        kokrs TYPE kokrs,
+        datbi TYPE datbi,
+        name1 TYPE name1_gp,
+        ktext TYPE ktext,
+        mctxt TYPE mcpct,
+      END OF ty_profit_ctr .
+  types:
+    tt_profit_ctr TYPE STANDARD TABLE OF ty_profit_ctr .
+  types:
+    BEGIN OF ty_network_act,
+        aufnr	TYPE aufnr,
+        vornr	TYPE vornr,
+        ltxa1	TYPE ltxa1,
+      END OF ty_network_act .
+  types:
+    tt_network_act TYPE STANDARD TABLE OF ty_network_act .
+  types:
+    BEGIN OF ty_fm_measure,
+        fmarea      TYPE fikrs,
+        measure     TYPE fm_measure,
+        valid_from  TYPE fm_datab,
+        valid_to    TYPE fm_datbis,
+        fp_category TYPE psm_fp_category,
+        fp_type     TYPE psm_fp_type,
+      END OF ty_fm_measure .
+  types:
+    tt_fm_measure TYPE STANDARD TABLE OF ty_fm_measure .
+  types:
+    BEGIN OF ty_orgdata,
+        otype    TYPE otype,
+        objid    TYPE sobid,
+        objdesc  TYPE stext,
+        parentty TYPE otype,
+        parentid TYPE sobid,
+        inputid  TYPE char1,
+      END OF ty_orgdata .
+  types:
+    tt_orgdata TYPE STANDARD TABLE OF ty_orgdata .
+  types:
+    BEGIN OF ty_userdata,
+        bname      TYPE usr02-bname,
+        gltgv      TYPE usr02-gltgv,
+        gltgb      TYPE usr02-gltgv,
+        persnumber TYPE adrp-persnumber,
+        name_text  TYPE adrp-name_text,
+      END OF ty_userdata .
+  types:
+    tt_userdata TYPE STANDARD TABLE OF ty_userdata .
+
+  data GT_MATERIAL_GROUP type TT_MAT_GROUP_TXT .
+  data GT_UOM type TT_UOM .
+  data GT_MATERIAL_UOM type TT_MATERIAL_UOM .
+  data GT_CO_AREA_MASTER type TT_CO_AREA_MASTER .
+  data GT_T024E type TT_PURCH_ORG_LIST .
+  data GT_T024 type TT_PURCH_GROUP_TXT .
+  data GT_T001W type TT_PLANT_ADDR_TXT .
+  data GT_STORAGE_LOC type TT_STORAGE_LOC_TXT .
+  data GT_T001 type TT_COCODE_TXT .
+  data GT_T161T type TT_DOC_TYPE_TXT .
+  data GT_LFA1 type TT_VENDOR_ADDR .
+  data:
+    gt_marc TYPE STANDARD TABLE OF ty_marc .
+  data GT_ITEM_CAT type TT_ITEM_CAT .
+  data GT_ACCASSGN_CAT type TT_ACCASSGN_CAT .
+  data GT_MBEW type TT_MBEW .
+  data GS_MBEW type TY_MBEW .
+  data GT_M_KOSTN type TT_COSTCENTER read-only .
+  data GS_PR_ITEM type TY_PR_ITEM .
+  data GT_PR_ITEM type TT_PR_ITEM .
+  constants GC_BSTYP_B type BSTYP value 'B' ##NO_TEXT.
+  data GS_PR_HEADER type TY_PR_HEADER .
+  data GT_PR_HEADER type TT_PR_HEADER .
+  data GS_PR_ITEM_AAC type TY_PR_ITEM_AAC .
+  data GT_PR_ITEM_AAC type TT_PR_ITEM_AAC .
+  data GS_ITEM_AAC_FIELD_LIST type TY_ITEM_AAC_FIELD_LIST .
+  data GT_ITEM_AAC_FIELD_LIST type TT_ITEM_AAC_FIELD_LIST .
+  data GS_MESSAGES type TY_MESSAGES .
+  data GT_MESSAGES type TT_MESSAGES .
+  data GT_REL_STATUS type TT_REL_STATUS .
+  data GS_REL_STATUS type TY_REL_STATUS .
+  data GT_FIELD_CONTROL type TT_FIELD_CONTROL .
+  data GT_GL type TT_GL .
+  data GT_FUND type TT_FUND .
+  data GT_M_ORDEA type TT_M_ORDEA .
+  data GT_FUNC_AREA type TT_FUNC_AREA .
+  data GT_WBS type TT_WBS .
+  data GT_ASSET type TT_ASSET .
+  data GT_ASSET_SUB type TT_ASSET_SUB .
+  data GT_BUS_AREA type TT_BUS_AREA .
+  data GT_PROFIT_CTR type TT_PROFIT_CTR .
+  data GT_NETWORK_ACT type TT_NETWORK_ACT .
+  data GT_FM_MEASURE type TT_FM_MEASURE .
+  data GT_APPROVERS type TT_APPROVERS .
+  data GT_ORGDATA type TT_ORGDATA .
+  data GS_ORGDATA type TY_ORGDATA .
+  data GT_USERDATA type TT_USERDATA .
+  data GS_USERDATA type TY_USERDATA .
+  data:
+    gt_t030 TYPE STANDARD TABLE OF t030 .
+  data GS_T030 type T030 .
+  data:
+    gt_tka3a TYPE STANDARD TABLE OF tka3a .
+  data GS_TKA3A type TKA3A .
+  data:
+    gt_tka3c TYPE STANDARD TABLE OF tka3c .
+  data GS_TKA3C type TKA3C .
+
+  methods GET_MASTER_DATA .
+protected section.
+private section.
+
+  methods GET_T030 .
+  methods GET_DEFAULT_CO_OBJECT .
+  methods GET_PR_REL_DETAILS
+    importing
+      !IT_EBAN_INP type MEREQ_T_EBAN
+    exporting
+      !ET_REL_STATUS type TT_REL_STATUS .
+  methods GET_USERDATA .
+  methods UPDATE_ORG_STRUCTURE .
+  methods GET_FM_OBJECT_DATA .
+  methods GET_REL_STRATEGY .
+  methods GET_ORG_STRUCTURE .
+  methods GET_AAC_FIELD_CONTROL .
+  methods GET_CO_AREA_MASTER .
+  methods GET_ITEM_CAT .
+  methods GET_ACC_ASSIGN_CAT .
+  methods GET_LIST_MARC .
+  methods GET_MAT_PRICE .
+  methods CREATE_NEW .
+  methods GET_DOC_TYPE_LIST_TXT .
+  methods GET_PURCH_ORG_LIST .
+  methods GET_PURCH_GROUP_LIST .
+  methods GET_COCODE_LIST .
+  methods GET_PLANT_LIST .
+  methods GET_STORAGE_LOC_LIST_TXT .
+  methods GET_VENDOR_ADDR_LIST_TXT .
+  methods GET_MAT_GROUP_LIST_TXT .
+  methods GET_UOM_LIST .
+  methods GET_MATERIAL_UOM_LIST .
+  methods GET_GL_LIST .
+  methods GET_COST_CTR_LIST .
+  methods GET_FUND .
+  methods GET_ORDER .
+  methods GET_FUNC_AREA .
+  methods GET_WBS .
+  methods GET_ASSET .
+  methods GET_BUS_AREA .
+  methods GET_PROFIT_CENTER .
+  methods GET_NETWORK_ACTIVITY .
+  methods GET_FMMEASURE .
+  methods CONVERT_UOM_INTERNAL
+    importing
+      !IV_UOM type MEINS
+    returning
+      value(RV_UOM) type MEINS .
+ENDCLASS.
+
+
+
+CLASS ZCL_SAMPLE_AFS_PR_CREATE IMPLEMENTATION.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_PR_CREATE->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_AJAX
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] AJAX_ID                        TYPE        STRING
+* | [--->] AJAX_VALUE                     TYPE        STRING
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* | [--->] REQUEST                        TYPE        /NEPTUNE/DATA_REQUEST
+* | [<---] RETURN                         TYPE        /NEPTUNE/AJAX_RETURN
+* | [<-->] NAVIGATION                     TYPE        /NEPTUNE/AJAX_NAVIGATION
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD /neptune/if_nad_server~handle_on_ajax.
+
+    CLEAR return.
+
+    CASE ajax_id.
+      WHEN 'GET_REL_STRATEGY'.
+        get_rel_strategy( ).
+      WHEN 'GET_AAC_FIELD_CONTROL'.
+        get_aac_field_control( ).
+      WHEN 'GET_MASTER_DATA'.
+        get_master_data( ).
+      WHEN 'GET_ORG_STRUCTURE'.
+        get_org_structure( ).
+      WHEN 'UPDATE_ORG_STRUCTURE'.
+        update_org_structure( ).
+      WHEN 'FM_OBJECTS_DERIVE'.
+        get_fm_object_data( ).
+      WHEN 'CREATE_NEW'.
+        create_new( ).
+      WHEN OTHERS.
+        RETURN.
+    ENDCASE.
+
+  ENDMETHOD.                    "/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_AJAX
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_PR_CREATE->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_REQUEST
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* | [--->] KEY_ID                         TYPE        STRING(optional)
+* | [--->] KEY                            TYPE        STRING
+* | [--->] REQUEST                        TYPE        /NEPTUNE/DATA_REQUEST
+* | [<-->] NAV_TO                         TYPE        STRING
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD /neptune/if_nad_server~handle_on_request.
+    RETURN.
+  ENDMETHOD.                    "/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_REQUEST
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_PR_CREATE->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_RESPONSE
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* | [--->] EVENT_ID                       TYPE        STRING
+* | [--->] EVENT_KEY                      TYPE        STRING
+* | [--->] KEY_ID                         TYPE        STRING(optional)
+* | [--->] KEY                            TYPE        STRING
+* | [--->] REQUEST                        TYPE        /NEPTUNE/DATA_REQUEST
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD /neptune/if_nad_server~handle_on_response.
+    RETURN.
+  ENDMETHOD.                    "/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_RESPONSE
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_PR_CREATE->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SUBMIT
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] EVENT_ID                       TYPE        STRING
+* | [--->] EVENT_VALUE                    TYPE        STRING(optional)
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* | [--->] REQUEST                        TYPE        /NEPTUNE/DATA_REQUEST
+* | [<-->] NAV_TO                         TYPE        STRING
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD /neptune/if_nad_server~handle_on_submit.
+    RETURN.
+  ENDMETHOD.                    "/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SUBMIT
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_PR_CREATE->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SYNC_IN
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING(optional)
+* | [--->] SYNC_ID                        TYPE        STRING(optional)
+* | [--->] LASTSYNCDATE                   TYPE        STRING(optional)
+* | [--->] IT_SYNC_DATA                   TYPE        /NEPTUNE/SYNC_DATA_TT(optional)
+* | [<---] EX_STATUS                      TYPE        /NEPTUNE/SYNC_HEADER
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD /neptune/if_nad_server~handle_on_sync_in.
+    CLEAR ex_status.
+    RETURN.
+  ENDMETHOD.                    "/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SYNC_IN
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_PR_CREATE->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SYNC_OUT
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] LASTSYNCDATE                   TYPE        STRING
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD /neptune/if_nad_server~handle_on_sync_out.
+    RETURN.
+  ENDMETHOD.                    "/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SYNC_OUT
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->CONVERT_UOM_INTERNAL
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] IV_UOM                         TYPE        MEINS
+* | [<-()] RV_UOM                         TYPE        MEINS
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD convert_uom_internal.
+
+    CALL FUNCTION 'CONVERSION_EXIT_CUNIT_INPUT'
+      EXPORTING
+        input          = iv_uom
+        language       = sy-langu
+      IMPORTING
+        output         = rv_uom
+      EXCEPTIONS
+        unit_not_found = 1
+        OTHERS         = 2.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->CREATE_NEW
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD create_new.
+
+    DATA lt_bapi_item_aacx TYPE STANDARD TABLE OF bapimereqaccountx.
+    DATA lt_bapi_item_aac  TYPE STANDARD TABLE OF bapimereqaccount.
+    DATA lt_bapi_itemx     TYPE STANDARD TABLE OF bapimereqitemx.
+    DATA lt_bapi_item      TYPE STANDARD TABLE OF bapimereqitemimp.
+    DATA lt_return         TYPE STANDARD TABLE OF bapiret2.
+
+    DATA lv_banfn TYPE banfn.
+
+    CLEAR gt_messages.
+
+* Header
+    DATA(ls_bapi_header) = VALUE bapimereqheader( pr_type    = gs_pr_header-pr_type
+                                                  create_ind = 'D'
+                                                  item_intvl = '00010'
+                                                  last_item  = '99990' ).
+
+    DATA(ls_bapi_headerx) = VALUE bapimereqheaderx( pr_type   = abap_true
+                                                   create_ind = abap_true
+                                                   item_intvl = abap_true
+                                                   last_item  = abap_true ).
+
+* Item
+    lt_bapi_item = VALUE #( FOR <ls_item> IN  gt_pr_item ( preq_item      = <ls_item>-preq_item
+                                                           pur_group      = <ls_item>-pur_group
+                                                           preq_name      = <ls_item>-preq_name
+                                                           material       = <ls_item>-material
+                                                           short_text     = <ls_item>-short_text
+                                                           plant          = <ls_item>-plant
+                                                           store_loc      = <ls_item>-store_loc
+                                                           matl_group     = <ls_item>-matl_group
+                                                           quantity       = <ls_item>-quantity
+                                                           unit           = convert_uom_internal( iv_uom = <ls_item>-unit )
+                                                           preq_date      = <ls_item>-preq_date
+                                                           del_datcat_ext = <ls_item>-del_datcat_ext
+                                                           deliv_date     = <ls_item>-deliv_date
+                                                           preq_price     = <ls_item>-preq_price
+                                                           price_unit     = <ls_item>-price_unit
+                                                           item_cat       = <ls_item>-item_cat
+                                                           acctasscat     = <ls_item>-acctasscat
+                                                           des_vendor     = <ls_item>-des_vendor
+                                                           purch_org      = <ls_item>-purch_org
+                                                           currency       = <ls_item>-currency ) ).
+
+* Itemx
+    lt_bapi_itemx = VALUE #( FOR <ls_item> IN  gt_pr_item ( preq_item     = <ls_item>-preq_item
+                                                           pur_group      = abap_true
+                                                           preq_name      = abap_true
+                                                           material       = abap_true
+                                                           short_text     = abap_true
+                                                           plant          = abap_true
+                                                           store_loc      = abap_true
+                                                           matl_group     = abap_true
+                                                           quantity       = abap_true
+                                                           unit           = abap_true
+                                                           preq_date      = abap_true
+                                                           del_datcat_ext = abap_true
+                                                           deliv_date     = abap_true
+                                                           preq_price     = abap_true
+                                                           price_unit     = abap_true
+                                                           item_cat       = abap_true
+                                                           acctasscat     = abap_true
+                                                           des_vendor     = abap_true
+                                                           purch_org      = abap_true
+                                                           currency       = abap_true ) ).
+
+* Account assignment
+    lt_bapi_item_aac = VALUE #( FOR <ls_item_acc> IN  gt_pr_item_aac ( preq_item     = <ls_item_acc>-preq_item
+                                                                       serial_no     = '01'
+                                                                       quantity      = <ls_item_acc>-quantity
+                                                                       distr_perc    = <ls_item_acc>-distr_perc
+                                                                       net_value     = <ls_item_acc>-net_value
+                                                                       gl_account    = <ls_item_acc>-gl_account
+                                                                       bus_area      = <ls_item_acc>-bus_area
+                                                                       costcenter    = <ls_item_acc>-costcenter
+                                                                       sd_doc        = <ls_item_acc>-sd_doc
+                                                                       itm_number    = <ls_item_acc>-itm_number
+                                                                       asset_no      = <ls_item_acc>-asset_no
+                                                                       sub_number    = <ls_item_acc>-sub_number
+                                                                       orderid       = |{ <ls_item_acc>-orderid ALPHA = IN }|
+                                                                       gr_rcpt       = <ls_item_acc>-gr_rcpt
+                                                                       unload_pt     = <ls_item_acc>-unload_pt
+                                                                       co_area       = <ls_item_acc>-co_area
+                                                                       profit_ctr    = <ls_item_acc>-profit_ctr
+                                                                       wbs_element   = <ls_item_acc>-wbs_element
+                                                                       network       = <ls_item_acc>-network
+                                                                       cmmt_item     = <ls_item_acc>-cmmt_item
+                                                                       funds_ctr     = <ls_item_acc>-funds_ctr
+                                                                       fund          = <ls_item_acc>-fund
+*                                                                      func_area     = <ls_item_acc>-func_area
+                                                                      func_area_long = <ls_item_acc>-func_area
+                                                                       grant_nbr     = <ls_item_acc>-grant_nbr
+                                                                       budget_period = <ls_item_acc>-budget_period ) ).
+
+* Account assignment X
+    lt_bapi_item_aacx = VALUE #( FOR <ls_item_acc> IN  gt_pr_item_aac ( preq_item     = <ls_item_acc>-preq_item
+                                                                        serial_no     = '01'
+                                                                        quantity      = abap_true
+                                                                        distr_perc    = abap_true
+                                                                        net_value     = abap_true
+                                                                        gl_account    = abap_true
+                                                                        bus_area      = abap_true
+                                                                        costcenter    = abap_true
+                                                                        sd_doc        = abap_true
+                                                                        itm_number    = abap_true
+                                                                        asset_no      = abap_true
+                                                                        sub_number    = abap_true
+                                                                        orderid       = abap_true
+                                                                        gr_rcpt       = abap_true
+                                                                        unload_pt     = abap_true
+                                                                        co_area       = abap_true
+                                                                        profit_ctr    = abap_true
+                                                                        wbs_element   = abap_true
+                                                                        network       = abap_true
+                                                                        cmmt_item     = abap_true
+                                                                        funds_ctr     = abap_true
+                                                                        fund          = abap_true
+                                                                        func_area     = abap_true
+                                                                        grant_nbr     = abap_true
+                                                                        budget_period = abap_true ) ).
+
+    CALL FUNCTION 'BAPI_PR_CREATE'
+      EXPORTING
+        prheader   = ls_bapi_header
+        prheaderx  = ls_bapi_headerx
+      IMPORTING
+        number     = lv_banfn
+      TABLES
+        return     = lt_return
+        pritem     = lt_bapi_item
+        pritemx    = lt_bapi_itemx
+        praccount  = lt_bapi_item_aac
+        praccountx = lt_bapi_item_aacx.
+    LOOP AT lt_return INTO DATA(ls_return)
+         WHERE type = 'E' OR type = 'A'.
+      gs_messages = CORRESPONDING #( ls_return ).
+      APPEND gs_messages TO gt_messages.
+      CLEAR gs_messages.
+    ENDLOOP.
+    IF sy-subrc IS INITIAL.
+* Errors found then Roll back
+      CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'.
+    ELSE.
+      MESSAGE s402(06) WITH |{ lv_banfn ALPHA = OUT }| INTO gs_messages-message.
+      APPEND VALUE #( type        = sy-msgty
+                       id         = sy-msgid
+                       number     = sy-msgno
+                       message    = gs_messages-message
+                       message_v1 = sy-msgv1
+                       message_v2 = sy-msgv2
+                       message_v3 = sy-msgv3
+                       message_v4 = sy-msgv4 ) TO gt_messages.
+
+* Commit Change
+      CALL FUNCTION 'BAPI_TRANSACTION_COMMIT'
+        EXPORTING
+          wait = 'X'.
+    ENDIF.
+
+  ENDMETHOD.                    "create_new
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_AAC_FIELD_CONTROL
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_aac_field_control.
+
+    CONSTANTS lc_neptune_false TYPE /neptune/boolean VALUE 'false'.
+    CONSTANTS lc_neptune_true  TYPE /neptune/boolean VALUE 'true'.
+
+    DATA(lo_field_control) = NEW cl_mmpur_do_field_selection( ).
+
+    CLEAR gt_field_control.
+
+    CALL METHOD lo_field_control->if_mmpur_do_field_selection~get_static_field_control
+      EXPORTING
+        iv_acc_cat  = gs_pr_item-acctasscat
+       iv_companycode = gs_pr_header-cocode
+      IMPORTING
+        et_fieldmap = DATA(lt_fieldmap).
+
+    LOOP AT lt_fieldmap INTO DATA(ls_fieldmap).
+      APPEND INITIAL LINE TO gt_field_control ASSIGNING FIELD-SYMBOL(<fs_field_control>).
+      <fs_field_control>-fieldname = ls_fieldmap-fieldname_mm.
+      <fs_field_control>-mandatory = lc_neptune_false.
+      <fs_field_control>-optional  = lc_neptune_false.
+      <fs_field_control>-display   = lc_neptune_false.
+      <fs_field_control>-hidden    = lc_neptune_false.
+      CASE ls_fieldmap-fieldstatus_mm.
+        WHEN '+'.
+          <fs_field_control>-mandatory = lc_neptune_true.
+        WHEN '-'.
+          <fs_field_control>-hidden    = lc_neptune_true.
+        WHEN '.'.
+          <fs_field_control>-optional  = lc_neptune_true.
+        WHEN '*'.
+          <fs_field_control>-display   = lc_neptune_true.
+        WHEN OTHERS.
+      ENDCASE.
+    ENDLOOP.
+
+    SORT gt_field_control BY fieldname.
+    DELETE ADJACENT DUPLICATES FROM gt_field_control COMPARING fieldname.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_ACC_ASSIGN_CAT
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_acc_assign_cat.
+
+    IF gt_item_cat IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    SELECT t163a~pstyp
+           t163a~knttp
+           t163i~knttx
+    INTO TABLE gt_accassgn_cat
+    FROM t163a INNER JOIN t163i ON t163i~spras = sy-langu
+                               AND t163i~knttp = t163a~knttp
+    FOR ALL ENTRIES IN gt_item_cat
+    WHERE t163a~pstyp = gt_item_cat-pstyp.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_ASSET
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_asset.
+
+    CLEAR gt_asset.
+
+    SELECT bukrs
+           anln1
+           anlhtxt
+      FROM anlh
+      INTO TABLE gt_asset.
+
+    CLEAR gt_asset_sub.
+
+    SELECT bukrs
+           anln1
+           anln2
+           txt50
+      FROM anla
+      INTO TABLE gt_asset_sub.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_BUS_AREA
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_bus_area.
+
+    CLEAR gt_bus_area.
+
+    SELECT gsber
+           gtext
+      FROM tgsbt
+      INTO TABLE gt_bus_area
+      WHERE spras = sy-langu.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_COCODE_LIST
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_cocode_list.
+
+    SELECT bukrs
+           butxt
+           land1
+           waers
+      FROM t001
+      INTO TABLE gt_t001.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_COST_CTR_LIST
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_cost_ctr_list.
+
+    IF gt_t001 IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    SELECT csks~kostl
+           csks~kokrs
+           csks~bukrs
+           csks~gsber
+           csks~prctr
+           cskt~ktext
+           cskt~mctxt
+           FROM cskt AS cskt
+           INNER JOIN csks AS csks ON csks~kokrs = cskt~kokrs
+                                  AND csks~kostl = cskt~kostl
+                                  AND csks~datbi = cskt~datbi
+           INTO TABLE gt_m_kostn
+           FOR ALL ENTRIES IN gt_t001
+           WHERE csks~bukrs =  gt_t001-bukrs
+             AND cskt~spras =  sy-langu
+             AND csks~datab <= sy-datum
+             AND csks~datbi >= sy-datum.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_CO_AREA_MASTER
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_co_area_master.
+
+    SELECT t001~bukrs
+           t024e~ekorg
+           tka02~gsber
+           tka02~kokrs
+           INTO TABLE gt_co_area_master
+           FROM t001 AS t001
+           LEFT OUTER JOIN t024e AS t024e ON t024e~bukrs = t001~bukrs
+           INNER JOIN tka02 AS tka02 ON tka02~bukrs = t001~bukrs.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_DEFAULT_CO_OBJECT
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_default_co_object.
+
+    IF gt_t001 IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    SELECT * FROM tka3a
+             INTO TABLE gt_tka3a
+             FOR ALL ENTRIES IN gt_t001
+             where bukrs = gt_t001-bukrs.
+
+    SELECT * FROM tka3c
+             INTO TABLE gt_tka3c
+             FOR ALL ENTRIES IN gt_t001
+             where bukrs = gt_t001-bukrs.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_DOC_TYPE_LIST_TXT
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_doc_type_list_txt.
+
+    SELECT t161~bstyp
+           t161~bsart
+           t161~pargr
+           t161~brefn
+           t161t~batxt
+    INTO TABLE gt_t161t
+    FROM t161
+    INNER JOIN t161t ON t161t~spras = sy-langu
+                    AND t161t~bsart = t161~bsart
+                    AND t161t~bstyp = t161~bstyp
+    WHERE t161t~bstyp = gc_bstyp_b.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_FMMEASURE
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_fmmeasure.
+
+    CLEAR gt_fm_measure.
+
+    SELECT fmarea
+           measure
+           valid_from
+           valid_to
+           fp_category
+           fp_type
+      FROM fmmeasure
+      INTO TABLE gt_fm_measure.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_FM_OBJECT_DATA
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_fm_object_data.
+
+    DATA lt_cobl TYPE STANDARD TABLE OF cobl.
+    DATA ls_cobl TYPE cobl.
+
+    ls_cobl-glvor    = 'RMBA'.
+    ls_cobl-vorgn    = 'RMBA'.
+    ls_cobl-budat    = sy-datum.
+    ls_cobl-bldat    = sy-datum.
+    ls_cobl-bukrs    = gs_pr_item_aac-co_code.
+    ls_cobl-hkont    = gs_pr_item_aac-gl_account.
+    ls_cobl-kokrs    = gs_pr_item_aac-co_area.
+    ls_cobl-kostl    = gs_pr_item_aac-costcenter.
+    ls_cobl-aufnr    = gs_pr_item_aac-orderid.
+    ls_cobl-ps_posid = gs_pr_item_aac-wbs_element.
+    ls_cobl-matnr    = gs_pr_item-material.
+
+    CALL FUNCTION 'FM_DERIVE_CHECK_COBL'
+      EXPORTING
+        i_cobl        = ls_cobl
+        i_update_date = sy-datum
+      TABLES
+        e_t_cobl      = lt_cobl
+      EXCEPTIONS
+        not_valid     = 1
+        OTHERS        = 2.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+
+    READ TABLE lt_cobl INTO DATA(ls_cobl_tmp)
+         INDEX 1.
+    IF sy-subrc IS INITIAL.
+      gs_pr_item_aac-funds_ctr = ls_cobl_tmp-fistl.
+      gs_pr_item_aac-fipex     = ls_cobl_tmp-fipex.
+      gs_pr_item_aac-cmmt_item = ls_cobl_tmp-fipos.
+      gs_pr_item_aac-fund      = ls_cobl_tmp-geber.
+      gs_pr_item_aac-kblnr     = ls_cobl_tmp-kblnr.
+      gs_pr_item_aac-kblpos    = ls_cobl_tmp-kblpos.
+      gs_pr_item_aac-grant_nbr = ls_cobl_tmp-grant_nbr.
+      gs_pr_item_aac-func_area = ls_cobl_tmp-fkber.
+      gs_pr_item_aac-budget_period = ls_cobl_tmp-budget_pd .
+    ENDIF.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_FUNC_AREA
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_func_area.
+
+    CLEAR gt_func_area.
+
+    SELECT fkber
+           fkbtx
+      FROM tfkbt
+      INTO TABLE gt_func_area
+      WHERE spras = sy-langu.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_FUND
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_fund.
+
+    CLEAR gt_fund.
+
+    SELECT bukrs
+           fikrs
+           fincode
+           bezeich
+      FROM v_ftr_fund_f4
+      INTO CORRESPONDING FIELDS OF TABLE gt_fund
+      WHERE spras = sy-langu.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_GL_LIST
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_gl_list.
+
+    IF gt_t001 IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    SELECT skb1~bukrs
+           skb1~saknr
+           ska1~xbilk
+           ska1~ktopl
+           skat~txt50
+      FROM skb1
+      INNER JOIN ska1 AS ska1 ON ska1~saknr = skb1~saknr
+      INNER JOIN skat AS skat ON skat~spras = sy-langu
+                             AND skat~ktopl = ska1~ktopl
+                             AND skat~saknr = ska1~saknr
+      INTO TABLE gt_gl
+      FOR ALL ENTRIES IN gt_t001
+      WHERE skb1~bukrs = gt_t001-bukrs.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_ITEM_CAT
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_item_cat.
+
+    SELECT t161p~bsart
+           t161p~bstyp
+           t161p~pstyp
+           t161t~batxt
+           t163y~epstp
+           t163y~ptext
+    INTO TABLE gt_item_cat
+    FROM t161p
+    LEFT OUTER JOIN t161t ON t161p~bsart = t161t~bsart
+                         AND t161p~bstyp = t161t~bstyp
+                         AND t161t~spras = sy-langu
+    LEFT OUTER JOIN t163y ON t161p~pstyp = t163y~pstyp
+                         AND t163y~spras = sy-langu
+    WHERE t161p~bstyp = gc_bstyp_b.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_LIST_MARC
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_list_marc.
+
+    SELECT marc~matnr,
+           marc~werks,
+           marc~ekgrp,
+           makt~maktx,
+           mara~meins,
+           mara~matkl,
+           mbew~lbkum,
+           mbew~verpr,
+           t023~bklas
+           INTO TABLE @DATA(lt_marc)
+           FROM marc
+          INNER JOIN makt ON makt~matnr = marc~matnr
+          INNER JOIN mara ON mara~matnr = marc~matnr
+          INNER JOIN mbew ON mbew~matnr = marc~matnr
+                         AND mbew~bwkey = marc~werks
+          LEFT OUTER JOIN t023 ON t023~matkl = mara~matkl
+          WHERE makt~spras = @sy-langu
+            AND mbew~bwtar = @space.
+
+    LOOP AT lt_marc INTO DATA(ls_marc).
+      APPEND INITIAL LINE TO gt_marc ASSIGNING FIELD-SYMBOL(<fs_marc>).
+      <fs_marc> = CORRESPONDING #( ls_marc ).
+      SELECT SINGLE bukrs
+        INTO <fs_marc>-bukrs
+        FROM t001k
+       WHERE bwkey = <fs_marc>-werks.
+      CONCATENATE <fs_marc>-matnr <fs_marc>-maktx
+             INTO <fs_marc>-filter.
+      <fs_marc>-eindt = sy-datum + 1.
+    ENDLOOP.
+
+    SORT gt_marc BY matnr.
+
+  ENDMETHOD.                    "GET_LIST_MARC
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_PR_CREATE->GET_MASTER_DATA
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_master_data.
+
+    get_doc_type_list_txt( ).
+    get_purch_org_list( ).
+    get_purch_group_list( ).
+    get_cocode_list( ).
+    get_plant_list( ).
+    get_storage_loc_list_txt( ).
+    get_co_area_master( ).
+    get_vendor_addr_list_txt( ).
+    get_item_cat( ).
+    get_acc_assign_cat( ).
+    get_mat_group_list_txt( ).
+    get_list_marc( ).
+    get_gl_list( ).
+    get_cost_ctr_list( ).
+    get_uom_list( ).
+    get_material_uom_list( ).
+    get_mat_price( ).
+    get_fund( ).
+    get_order( ).
+    get_func_area( ).
+    get_wbs( ).
+    get_asset( ).
+    get_bus_area( ).
+    get_profit_center( ).
+    get_network_activity( ).
+    get_fmmeasure( ).
+    get_userdata( ).
+    get_t030( ).
+    get_default_co_object( ).
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_MATERIAL_UOM_LIST
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_material_uom_list.
+
+    SELECT marm~matnr  AS matnr
+           marm~meinh  AS meins
+           t006a~mseh3 AS mseh3
+           t006a~mseht AS mseht
+           FROM marm
+           LEFT JOIN t006a ON t006a~spras = sy-langu
+                          AND marm~meinh  = t006a~msehi
+           INTO TABLE gt_material_uom.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_MAT_GROUP_LIST_TXT
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_mat_group_list_txt.
+
+    SELECT t023~matkl
+           t023t~wgbez
+           t023~bklas
+    FROM t023
+    INNER JOIN t023t ON t023t~matkl = t023~matkl
+    INTO TABLE gt_material_group
+    WHERE spras = sy-langu.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_MAT_PRICE
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_mat_price.
+
+    SELECT matnr,
+           bwkey,
+           bwtar,
+           vprsv,
+           verpr,
+           stprs
+           INTO TABLE @DATA(lt_mbew)
+           FROM mbew
+           FOR ALL ENTRIES IN @gt_marc
+           WHERE matnr = @gt_marc-matnr
+             AND bwkey = @gt_marc-werks
+             AND lvorm  = @space.
+
+    LOOP AT lt_mbew INTO DATA(ls_mbew).
+
+      gs_mbew-matnr = ls_mbew-matnr.
+      gs_mbew-bwkey = ls_mbew-bwkey.
+      IF ls_mbew-vprsv = 'S'.
+        gs_mbew-price = ls_mbew-stprs.
+      ELSEIF ls_mbew-vprsv = 'V'.
+        gs_mbew-price = ls_mbew-verpr.
+      ENDIF.
+      APPEND gs_mbew TO gt_mbew.
+      CLEAR gs_mbew.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_NETWORK_ACTIVITY
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_network_activity.
+
+    CLEAR gt_network_act.
+
+    SELECT aufnr
+           vornr
+           ltxa1
+      FROM v_npact
+      INTO TABLE gt_network_act.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_ORDER
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_order.
+
+    CLEAR gt_m_ordea.
+
+    SELECT aufnr
+           ktext
+           bukrs
+           kokrs
+           INTO TABLE gt_m_ordea
+           FROM aufk
+          WHERE auart <> '$$'.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_ORG_STRUCTURE
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_org_structure.
+
+    DATA lt_top     TYPE STANDARD TABLE OF struc.
+    DATA lt_top_o   TYPE STANDARD TABLE OF struc.
+    DATA lt_down    TYPE STANDARD TABLE OF struc.
+    DATA lt_actor   TYPE STANDARD TABLE OF swhactor.
+    DATA lt_objec_o TYPE STANDARD TABLE OF objec.
+    DATA lt_objec_d TYPE STANDARD TABLE OF objec.
+
+    DATA ls_top_next TYPE struc.
+    DATA ls_top_o    TYPE struc.
+    DATA ls_top      TYPE struc.
+    DATA ls_actor    TYPE swhactor.
+    DATA ls_objec    TYPE objec.
+    DATA ls_down     TYPE struc.
+    DATA ls_down_c   TYPE struc.
+
+    DATA lv_plvar TYPE plvar.
+
+    CALL FUNCTION 'RH_GET_PLVAR'
+      EXPORTING
+        no_message = 'X'
+      IMPORTING
+        plvar      = lv_plvar
+      EXCEPTIONS
+        no_plvar   = 1
+        OTHERS     = 2.
+    IF sy-subrc <> 0.
+      lv_plvar = '01'.
+    ENDIF.
+
+    CALL FUNCTION 'RH_STRUC_GET'
+      EXPORTING
+        act_otype      = gs_rel_status-otype
+        act_objid      = gs_rel_status-objid
+        act_wegid      = 'S_UP'
+        act_plvar      = lv_plvar
+      TABLES
+        result_objec   = lt_objec_o
+        result_struc   = lt_top
+      EXCEPTIONS
+        no_plvar_found = 1
+        no_entry_found = 2
+        OTHERS         = 3.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+
+    READ TABLE lt_top INTO ls_top_next
+         WITH KEY pup = 1.
+    IF sy-subrc IS NOT INITIAL.
+      RETURN.
+    ENDIF.
+
+    lt_top_o = lt_top.
+    DELETE lt_top_o WHERE otype <> 'O'.
+    SORT lt_top_o BY pup DESCENDING.
+    READ TABLE lt_top_o INTO ls_top_o
+         INDEX 1.
+    IF sy-subrc IS NOT INITIAL.
+      RETURN.
+    ENDIF.
+
+    CALL FUNCTION 'RH_STRUC_GET'
+      EXPORTING
+        act_otype      = 'O'
+        act_objid      = ls_top_next-objid
+        act_wegid      = 'WF_ORGUS'
+        act_plvar      = lv_plvar
+      TABLES
+        result_objec   = lt_objec_d
+        result_tab     = lt_actor
+        result_struc   = lt_down
+      EXCEPTIONS
+        no_plvar_found = 1
+        no_entry_found = 2
+        OTHERS         = 3.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+
+    SORT lt_top_o BY pup DESCENDING.
+    SORT lt_down  BY pup.
+    LOOP AT lt_top_o INTO ls_top_o.
+      APPEND INITIAL LINE TO gt_orgdata ASSIGNING FIELD-SYMBOL(<fs_orgdata>).
+      <fs_orgdata>-otype = ls_top_o-otype.
+      <fs_orgdata>-objid = ls_top_o-objid.
+      READ TABLE lt_objec_o INTO ls_objec
+           WITH KEY otype = ls_top_o-otype
+                    objid = ls_top_o-objid.
+      IF sy-subrc IS INITIAL.
+        <fs_orgdata>-objdesc = ls_objec-stext.
+      ENDIF.
+      READ TABLE lt_top_o INTO ls_top
+           WITH KEY seqnr = ls_top_o-pdown.
+      IF sy-subrc IS INITIAL.
+        <fs_orgdata>-parentty = ls_top-otype.
+        <fs_orgdata>-parentid = ls_top-objid.
+      ENDIF.
+    ENDLOOP.
+
+    LOOP AT lt_down INTO ls_down.
+      IF ls_down-pup IS INITIAL.
+* Already considered as part of TOP_O
+        CONTINUE.
+      ENDIF.
+
+      IF ls_down-otype = 'P'.
+* If PERNR do not show. Show the User assigned to PERNR
+* as Child of Position
+        CONTINUE.
+      ENDIF.
+
+      APPEND INITIAL LINE TO gt_orgdata ASSIGNING <fs_orgdata>.
+      <fs_orgdata>-otype = ls_down-otype.
+      <fs_orgdata>-objid = ls_down-objid.
+
+      READ TABLE lt_objec_d INTO ls_objec
+           WITH KEY otype = ls_down-otype
+                    objid = ls_down-objid.
+      IF sy-subrc IS INITIAL.
+        <fs_orgdata>-objdesc = ls_objec-stext.
+      ENDIF.
+      READ TABLE lt_down INTO ls_down_c
+           WITH KEY seqnr = ls_down-pup.
+      IF sy-subrc IS INITIAL.
+        IF ls_down_c-otype = 'P'.
+* If Parent is PERNR then get the Parent of Pernr(Position)
+* and send that as Parent.
+          READ TABLE lt_down INTO ls_down_c
+               WITH KEY seqnr = ls_down_c-pup.
+          IF sy-subrc IS INITIAL.
+            <fs_orgdata>-parentty = ls_down_c-otype.
+            <fs_orgdata>-parentid = ls_down_c-objid.
+          ENDIF.
+        ELSE.
+          <fs_orgdata>-parentty = ls_down_c-otype.
+          <fs_orgdata>-parentid = ls_down_c-objid.
+        ENDIF.
+      ENDIF.
+
+      IF ls_down-otype = gs_rel_status-otype
+        AND ls_down-objid = gs_rel_status-objid.
+        <fs_orgdata>-inputid = abap_true.
+      ENDIF.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_PLANT_LIST
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_plant_list.
+
+    SELECT t001w~werks     AS werks,
+           t001w~name1     AS name1,
+           t024w~ekorg     AS ekorg,
+           t001w~bwkey     AS bwkey,
+           t001k~bwmod     AS bwmod,
+           t001~bukrs      AS bukrs,
+           t001~ktopl      AS ktopl
+    FROM t001w
+    INNER JOIN t024w ON t024w~werks = t001w~werks
+    LEFT OUTER JOIN t001k ON t001k~bwkey = t001w~bwkey
+    LEFT OUTER JOIN t001  ON t001~bukrs  = t001k~bukrs
+    LEFT JOIN adrc ON t001w~adrnr   = adrc~addrnumber
+    INTO TABLE @gt_t001w.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_PROFIT_CENTER
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_profit_center.
+
+    CLEAR gt_profit_ctr.
+
+    SELECT cepc_bukrs~prctr
+           cepc_bukrs~bukrs
+           cepc_bukrs~kokrs
+           cepc~datbi
+           cepc~name1
+           cepct~ktext
+           cepct~mctxt
+        FROM cepc_bukrs
+        INNER JOIN cepc AS cepc ON cepc~prctr = cepc_bukrs~prctr
+                               AND cepc~kokrs = cepc_bukrs~kokrs
+        INNER JOIN cepct AS cepct ON cepct~prctr = cepc~prctr
+                                 AND cepct~datbi = cepc~datbi
+                                 AND cepct~kokrs = cepc~kokrs
+        INTO TABLE gt_profit_ctr
+        WHERE cepct~spras = sy-langu
+          AND cepc~datbi >= sy-datum.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_PR_REL_DETAILS
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] IT_EBAN_INP                    TYPE        MEREQ_T_EBAN
+* | [<---] ET_REL_STATUS                  TYPE        TT_REL_STATUS
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_pr_rel_details.
+
+    DATA lt_relposted TYPE STANDARD TABLE OF bapirlcorq.
+    DATA lt_t16fv     TYPE STANDARD TABLE OF t16fv.
+    DATA lt_actors    TYPE tactor_text.
+
+    DATA ls_relposted TYPE bapirlcorq.
+    DATA ls_t16fv     TYPE t16fv.
+
+    DATA lv_fieldname TYPE char10.
+    DATA lv_tabix_c   TYPE char1.
+
+    FIELD-SYMBOLS <fs_fieldvalue> TYPE relcode1.
+
+    CLEAR et_rel_status.
+
+    SELECT * FROM eban
+             INTO TABLE @DATA(lt_eban)
+             FOR ALL ENTRIES IN @it_eban_inp
+             WHERE banfn = @it_eban_inp-banfn
+               AND bnfpo = @it_eban_inp-bnfpo.
+    IF sy-subrc IS NOT INITIAL.
+* This case should not arise
+      RETURN.
+    ENDIF.
+
+    SELECT * FROM t16fv
+             INTO TABLE lt_t16fv
+             FOR ALL ENTRIES IN lt_eban
+             WHERE frggr = lt_eban-frggr
+               AND frgsx = lt_eban-frgst.
+    IF sy-subrc IS NOT INITIAL.
+* No release strategy details found. Do not proceed further
+      RETURN.
+    ENDIF.
+    LOOP AT lt_eban INTO DATA(ls_eban).
+      CLEAR lt_relposted.
+      CALL FUNCTION 'BAPI_REQUISITION_GETRELINFO'
+        EXPORTING
+          number                 = ls_eban-banfn
+          item                   = ls_eban-bnfpo
+        TABLES
+          release_already_posted = lt_relposted.
+
+      CLEAR ls_relposted.
+      READ TABLE lt_relposted INTO ls_relposted INDEX 1.
+
+      LOOP AT lt_t16fv INTO ls_t16fv
+           WHERE frggr = ls_eban-frggr
+             AND frgsx = ls_eban-frgst.
+        CLEAR lv_tabix_c.
+        CLEAR lv_fieldname.
+        CLEAR lt_actors.
+        lv_tabix_c = sy-tabix.
+        CONCATENATE 'REL_CODE' lv_tabix_c INTO lv_fieldname.
+        ASSIGN COMPONENT lv_fieldname OF STRUCTURE ls_relposted TO <fs_fieldvalue>.
+        CALL FUNCTION 'ME_REL_GET_RESPONSIBLE_EBAN'
+          EXPORTING
+            im_eban   = ls_eban
+            im_code   = ls_t16fv-frgco
+          IMPORTING
+            ex_actors = lt_actors.
+        LOOP AT lt_actors INTO DATA(ls_actors).
+          APPEND INITIAL LINE TO et_rel_status ASSIGNING FIELD-SYMBOL(<fs_rel_status>).
+          <fs_rel_status>-otype = ls_actors-otype.
+          <fs_rel_status>-objid = ls_actors-objid.
+          <fs_rel_status>-short = ls_actors-short.
+          <fs_rel_status>-stext = ls_actors-stext.
+          IF <fs_fieldvalue> IS ASSIGNED.
+            IF <fs_fieldvalue> IS NOT INITIAL.
+              <fs_rel_status>-approved = abap_true.
+            ENDIF.
+          ENDIF.
+        ENDLOOP.
+      ENDLOOP.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_PURCH_GROUP_LIST
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_purch_group_list.
+
+    SELECT ekgrp
+           eknam
+      FROM t024
+      INTO TABLE gt_t024.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_PURCH_ORG_LIST
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_purch_org_list.
+
+    SELECT ekorg
+           ekotx
+           bukrs
+      FROM t024e
+      INTO TABLE gt_t024e.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_REL_STRATEGY
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_rel_strategy.
+
+    DATA lt_t16fv    TYPE STANDARD TABLE OF t16fv.
+    DATA lt_char_det TYPE STANDARD TABLE OF bapi_char.
+    DATA lt_char_val TYPE STANDARD TABLE OF bapi_char_values.
+    DATA lt_actors   TYPE tactor_text.
+    DATA lt_charn    TYPE tt_bapi1003_alloc_values_num.
+    DATA lt_charc    TYPE tt_bapi1003_alloc_values_char.
+    DATA lt_chara    TYPE tt_bapi1003_alloc_values_curr.
+    DATA lt_return   TYPE bapiret2_tab.
+
+    DATA ls_eban_new TYPE eban.
+    DATA ls_t16fv    TYPE t16fv.
+    DATA ls_eban     TYPE eban.
+
+    DATA lv_objectkey TYPE objnum.
+    DATA lv_class     TYPE klasse_d.
+    DATA lv_reset     TYPE char1.
+    DATA lv_sort_seq  TYPE i.
+    DATA lv_amtfrm_c  TYPE qsollwertc.
+    DATA lv_amtto_c   TYPE qsollwertc.
+
+    CLEAR gt_rel_status.
+
+    LOOP AT gt_pr_item ASSIGNING FIELD-SYMBOL(<fs_pr_item>).
+
+      ls_eban-banfn = '#       1'.
+      ls_eban-bnfpo = <fs_pr_item>-preq_item.
+      ls_eban-bsart = gs_pr_header-pr_type.
+      ls_eban-bstyp = 'B'.
+      ls_eban-ekgrp = <fs_pr_item>-pur_group.
+      ls_eban-matnr = <fs_pr_item>-material.
+      ls_eban-werks = <fs_pr_item>-plant.
+      ls_eban-lgort = <fs_pr_item>-store_loc.
+      ls_eban-menge = <fs_pr_item>-quantity.
+      ls_eban-meins = <fs_pr_item>-unit.
+      ls_eban-preis = <fs_pr_item>-preq_price.
+      ls_eban-peinh = <fs_pr_item>-price_unit.
+      ls_eban-ekorg = <fs_pr_item>-purch_org.
+      ls_eban-waers = <fs_pr_item>-currency.
+
+* Get Release Strategy details
+      CALL FUNCTION 'ME_REL_STRATEGIE_EBAN'
+        EXPORTING
+          i_eban_new    = ls_eban
+          i_xclass      = 'X'
+        IMPORTING
+          e_eban        = ls_eban_new
+          e_reset       = lv_reset
+        EXCEPTIONS
+          error_message = 1
+          OTHERS        = 2.
+
+      SELECT * FROM t16fv
+               INTO TABLE lt_t16fv
+               WHERE frggr = ls_eban_new-frggr
+                 AND frgsx = ls_eban_new-frgst.
+      IF sy-subrc IS NOT INITIAL.
+* No release strategy details found. Do not proceed further
+        RETURN.
+      ELSE.
+* Release is applicable
+        ls_eban_new-gsfrg  = abap_true.
+        gs_pr_header-frgst = ls_eban_new-frgst.
+        gs_pr_header-frggr = ls_eban_new-frggr.
+
+* Get Release Strategy Class
+        SELECT SINGLE frgkl
+               INTO lv_class
+               FROM t16fg
+               WHERE frggr = ls_eban_new-frggr.
+
+        CONCATENATE ls_eban_new-frggr
+                    ls_eban_new-frgst
+                    INTO lv_objectkey.
+
+        CALL FUNCTION 'BAPI_OBJCL_GETDETAIL'
+          EXPORTING
+            objectkey       = lv_objectkey
+            objecttable     = 'T16FS'
+            classnum        = lv_class
+            classtype       = '032'
+            keydate         = sy-datum
+          TABLES
+            allocvaluesnum  = lt_charn
+            allocvalueschar = lt_charc
+            allocvaluescurr = lt_chara
+            return          = lt_return.
+
+        CALL FUNCTION 'BAPI_CLASS_GET_CHARACTERISTICS'
+          EXPORTING
+            classtype       = '032'
+            classnum        = lv_class
+          TABLES
+            characteristics = lt_char_det
+            char_values     = lt_char_val.
+
+        READ TABLE lt_char_det INTO DATA(ls_char_det)
+             WITH KEY object_table = 'CEBAN'
+                      table_field  = 'GSWRT'.
+        IF sy-subrc IS INITIAL.
+
+* Read Amount Range
+          READ TABLE lt_chara INTO DATA(ls_chara)
+          WITH KEY charact = ls_char_det-name_char.
+          IF sy-subrc IS INITIAL.
+            CLEAR lv_amtfrm_c.
+            CALL FUNCTION 'QSS0_FLTP_TO_CHAR_CONVERSION'
+              EXPORTING
+                i_number_of_digits = 17
+                i_fltp_value       = ls_chara-value_from
+              IMPORTING
+                e_char_field       = lv_amtfrm_c.
+
+            CLEAR lv_amtto_c.
+            CALL FUNCTION 'QSS0_FLTP_TO_CHAR_CONVERSION'
+              EXPORTING
+                i_number_of_digits = 17
+                i_fltp_value       = ls_chara-value_to
+              IMPORTING
+                e_char_field       = lv_amtto_c.
+          ENDIF.
+        ENDIF.
+      ENDIF.
+      CLEAR lv_sort_seq.
+
+      LOOP AT lt_t16fv INTO ls_t16fv.
+        lv_sort_seq = lv_sort_seq + 1.
+* Clear Over all Flag
+        CLEAR ls_eban_new-gsfrg.
+        CALL FUNCTION 'ME_REL_GET_RESPONSIBLE_EBAN'
+          EXPORTING
+            im_eban   = ls_eban_new
+            im_code   = ls_t16fv-frgco
+          IMPORTING
+            ex_actors = lt_actors.
+
+        APPEND INITIAL LINE TO gt_rel_status ASSIGNING FIELD-SYMBOL(<fs_rel_status>).
+
+        <fs_rel_status>-preq_item  = <fs_pr_item>-preq_item.
+        <fs_rel_status>-item_value = <fs_pr_item>-item_value.
+        <fs_rel_status>-currency   = <fs_pr_item>-currency.
+        <fs_rel_status>-amnt_frm   = lv_amtfrm_c.
+        <fs_rel_status>-amnt_to    = lv_amtto_c.
+
+* Release code
+        <fs_rel_status>-frgco      = ls_t16fv-frgco.
+
+* Release group
+        <fs_rel_status>-frggr      = ls_eban_new-frggr.
+        SELECT SINGLE frggt
+               FROM t16fh
+               INTO <fs_rel_status>-frggt
+               WHERE spras = sy-langu
+                 AND frggr = ls_t16fv-frggr.
+
+* Release Strategy
+        <fs_rel_status>-frgsx      = ls_eban_new-frgst.
+        SELECT SINGLE frgxt
+              FROM t16ft
+              INTO <fs_rel_status>-frgxt
+              WHERE spras = sy-langu
+                AND frggr = ls_t16fv-frggr
+                AND frgsx = ls_eban_new-frgst.
+
+* Release Indicator
+        <fs_rel_status>-frgkz = ls_eban_new-frgkz.
+        SELECT SINGLE fkztx
+               FROM t161u
+               INTO <fs_rel_status>-fkztx
+               WHERE spras = sy-langu
+                 AND frgkz = ls_eban_new-frgkz.
+
+        <fs_rel_status>-sort_seq   = lv_sort_seq.
+
+        LOOP AT lt_actors INTO DATA(ls_actors).
+          <fs_rel_status>-otype      = ls_actors-otype.
+          <fs_rel_status>-objid      = ls_actors-objid.
+          <fs_rel_status>-short      = ls_actors-short.
+          <fs_rel_status>-stext      = ls_actors-stext.
+        ENDLOOP.
+        IF sy-subrc IS NOT INITIAL.
+          <fs_rel_status>-stext = TEXT-001.
+        ENDIF.
+        CLEAR lt_actors.
+      ENDLOOP.
+
+      CLEAR lv_reset.
+      CLEAR lv_class.
+      CLEAR lv_objectkey.
+      CLEAR lv_amtfrm_c.
+      CLEAR lv_amtto_c.
+      CLEAR ls_eban.
+      CLEAR ls_eban_new.
+      CLEAR lt_t16fv.
+      CLEAR lt_chara.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_STORAGE_LOC_LIST_TXT
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_storage_loc_list_txt.
+
+    SELECT werks
+           lgort
+           lgobe
+        FROM t001l
+        INTO TABLE gt_storage_loc.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_T030
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_t030.
+
+    SELECT * FROM t030
+             INTO TABLE gt_t030
+             WHERE ktosl = 'GBB'
+               AND komok = 'VBR'.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_UOM_LIST
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_uom_list.
+
+    SELECT msehi AS meins
+           mseh3 AS mseh3
+           mseht AS mseht
+      FROM t006a
+      INTO TABLE gt_uom
+      WHERE spras = sy-langu.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_USERDATA
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_userdata.
+
+    DATA lrt_gltgb TYPE RANGE OF usr02-gltgv.
+
+    DATA lv_gttgb TYPE xugltgv.
+
+    APPEND VALUE #( sign = 'I' option = 'EQ' low = lv_gttgb ) TO lrt_gltgb.
+    APPEND VALUE #( sign = 'I' option = 'GE' low = sy-datum ) TO lrt_gltgb.
+
+    SELECT usr02~bname
+           usr02~gltgv
+           usr02~gltgb
+           usr21~persnumber
+           adrp~name_text
+           FROM usr02 AS usr02
+           INNER JOIN usr21 AS usr21 ON usr21~bname = usr02~bname
+           INNER JOIN adrp  AS adrp  ON adrp~persnumber = usr21~persnumber
+                                    AND adrp~date_to = '99991231'
+           INTO TABLE gt_userdata
+           WHERE usr02~gltgb IN lrt_gltgb
+             AND usr02~ustyp = 'A'.
+    IF sy-subrc IS INITIAL.
+      SORT gt_userdata BY bname.
+    ENDIF.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_VENDOR_ADDR_LIST_TXT
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_vendor_addr_list_txt.
+
+    SELECT lfa1~lifnr
+           lfa1~name1
+           lfm1~ekorg
+           lfm1~waers
+           adrc~addrnumber AS ad_adrnr
+           adrc~title      AS ad_title
+           adrc~name1      AS ad_name1
+           adrc~name2      AS ad_name2
+           adrc~city1      AS ad_city1
+           adrc~post_code1 AS ad_post_code1
+           adrc~street     AS ad_street
+           adrc~house_num1 AS ad_house_num1
+           adrc~country    AS ad_country
+           adrc~region     AS ad_region
+      FROM lfa1
+      INNER JOIN lfm1 ON lfm1~lifnr = lfa1~lifnr
+      LEFT JOIN adrc ON lfa1~adrnr = adrc~addrnumber
+      INTO CORRESPONDING FIELDS OF TABLE gt_lfa1
+          WHERE lfa1~loevm = space
+            AND lfa1~sperr = space
+            AND lfa1~sperm = space.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->GET_WBS
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_wbs.
+
+    CLEAR gt_wbs.
+
+    SELECT pspnr
+           posid
+           post1
+           pbukr
+           pkokr
+      FROM prps
+      INTO TABLE gt_wbs
+      FOR ALL ENTRIES IN gt_t001
+      WHERE pbukr = gt_t001-bukrs.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_CREATE->UPDATE_ORG_STRUCTURE
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD update_org_structure.
+
+    DATA lt_relation TYPE TABLE OF p1001.
+    DATA ls_relation TYPE p1001.
+    DATA lt_ilfcod   TYPE TABLE OF ilfcod.
+    DATA ls_ilfcod   TYPE ilfcod.
+
+    ls_relation-mandt = sy-mandt.
+    CALL FUNCTION 'RH_GET_PLVAR'
+      EXPORTING
+        no_message = 'X'
+      IMPORTING
+        plvar      = ls_relation-plvar
+      EXCEPTIONS
+        no_plvar   = 1
+        OTHERS     = 2.
+    IF sy-subrc <> 0.
+      ls_relation-plvar = '01'.
+    ENDIF.
+    ls_relation-otype = gs_orgdata-otype.
+    ls_relation-objid = gs_orgdata-objid.
+    ls_relation-infty = '1001'.
+    ls_relation-istat = '1'.
+    ls_relation-rsign = 'A'.
+    ls_relation-relat = '008'.
+    ls_relation-begda = sy-datum.
+    ls_relation-endda = '99991231'.
+    ls_relation-sclas = 'US'.
+    ls_relation-sobid = gs_userdata-bname.
+    APPEND ls_relation TO lt_relation.
+
+    CALL FUNCTION 'RH_INSERT_INFTY'
+      EXPORTING
+        fcode               = 'INSE'
+        vtask               = 'B'
+        commit_flg          = 'X'
+        authy               = abap_false
+      TABLES
+        innnn               = lt_relation
+        ilfcode             = lt_ilfcod
+      EXCEPTIONS
+        no_authorization    = 1
+        error_during_insert = 2
+        repid_form_initial  = 3
+        corr_exit           = 4
+        begda_greater_endda = 5
+        error_message       = 6
+        OTHERS              = 7.
+    IF sy-subrc IS INITIAL.
+      CALL FUNCTION 'RH_UPDATE_DATABASE'
+        EXPORTING
+          vtask = 'D'.
+      MESSAGE s552(5w) INTO DATA(lv_dummy).
+    ENDIF.
+
+    APPEND INITIAL LINE TO gt_messages ASSIGNING FIELD-SYMBOL(<fs_messages>).
+    <fs_messages>-type = sy-msgty.
+    <fs_messages>-id = sy-msgid.
+    <fs_messages>-number = sy-msgno.
+    <fs_messages>-message_v1 = sy-msgv1.
+    <fs_messages>-message_v2 = sy-msgv2.
+    <fs_messages>-message_v3 = sy-msgv3.
+    <fs_messages>-message_v4 = sy-msgv4.
+
+    CALL FUNCTION 'FORMAT_MESSAGE'
+      EXPORTING
+        id        = sy-msgid
+        lang      = sy-langu
+        no        = sy-msgno
+        v1        = sy-msgv1
+        v2        = sy-msgv2
+        v3        = sy-msgv3
+        v4        = sy-msgv4
+      IMPORTING
+        msg       = <fs_messages>-message
+      EXCEPTIONS
+        not_found = 1
+        OTHERS    = 2.
+
+* Get the Updated Org Structure
+    gs_rel_status-otype = gs_orgdata-otype.
+    gs_rel_status-objid = gs_orgdata-objid.
+    get_org_structure( ).
+
+  ENDMETHOD.
+ENDCLASS.

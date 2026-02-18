@@ -1,0 +1,519 @@
+class ZCL_SAMPLE_AFS_PR_STATUS definition
+  public
+  final
+  create public .
+
+public section.
+
+  interfaces /NEPTUNE/IF_NAD_SERVER .
+
+  types:
+    BEGIN OF ty_pr_items,
+        banfn               TYPE banfn,
+        bnfpo               TYPE bnfpo,
+        ernam               TYPE ernam,
+        erdat               TYPE erdat,
+        line_amount         TYPE rlwrt,
+        waers               TYPE waers,
+        matnr               TYPE matnr,
+        matkl               TYPE matkl,
+        txz01               TYPE txz01,
+        ekgrp               TYPE ekgrp,
+        ekgrp_txt           TYPE eknam,
+        werks               TYPE werks_d,
+        werks_txt           TYPE name1,
+        frgkz               TYPE frgkz,
+        frgkz_txt           TYPE fkztx,
+        frgzu               TYPE frgzu,
+        frgzu_txt           TYPE frgzu,
+        frgst               TYPE frgst,
+        frgst_txt           TYPE frgxt,
+        frggr               TYPE frggr,
+        frggr_txt           TYPE frggt,
+        frgrl               TYPE frgrl,
+        banpr               TYPE banpr,
+        banpr_txt           TYPE ddtext,
+        no_levels           TYPE i,
+*        wi_id               TYPE sww_wiid,
+*        wi_task             TYPE sww_task,
+*        wi_creator          TYPE syuname,
+*        wi_creator_fullname TYPE name_text,
+*        wi_date             TYPE sww_cd,
+*        wi_time             TYPE sww_ct,
+*        wi_status           TYPE sww_wistat,
+*        wi_status_txt       TYPE sww_statxt,
+      END OF ty_pr_items .
+  types:
+    tt_pr_items TYPE STANDARD TABLE OF ty_pr_items .
+  types:
+    BEGIN OF ty_workitem_det,
+        banfn             TYPE banfn,
+        bnfpo             TYPE bnfpo,
+        frgco             TYPE frgco,
+        released          TYPE char1,
+        relitemstatus     TYPE char20,
+        otype             TYPE otype,
+        objid             TYPE sobid,
+        short             TYPE short_d,
+        stext             TYPE stext,
+        usnam             TYPE syuname,
+        sort_seq          TYPE i,
+        wi_id	            TYPE 	sww_wiid,
+        wi_processor_id   TYPE  sww_aagent,
+        wi_processor_name TYPE  swr_agtnam,
+        wi_processed_on   TYPE  sww_aed,
+        wi_processed_at   TYPE  sww_aet,
+        wi_status         TYPE  sww_wistat,
+        wi_status_txt	    TYPE sww_statxt,
+      END OF ty_workitem_det .
+  types:
+    tt_workitem_det TYPE STANDARD TABLE OF ty_workitem_det .
+
+  data GS_PR_ITEMS type TY_PR_ITEMS .
+  data GT_PR_ITEMS type TT_PR_ITEMS .
+  data GS_WORKITEM_DET type TY_WORKITEM_DET .
+  data GT_WORKITEM_DET type TT_WORKITEM_DET .
+
+  methods GET_INIT_DATA .
+protected section.
+private section.
+
+  data GV_REL_TASK type SWW_TASK .
+
+  methods UPDATE_POSITION_US_DATA
+    changing
+      !CS_WORKITEM_DET type TY_WORKITEM_DET
+      !CT_WORKITEM_DET type TT_WORKITEM_DET .
+  methods UPDATE_WF_RELATED_DATA
+    changing
+      !CS_PR_ITEMS type TY_PR_ITEMS
+      !CS_WORKITEM_DET type TY_WORKITEM_DET .
+ENDCLASS.
+
+
+
+CLASS ZCL_SAMPLE_AFS_PR_STATUS IMPLEMENTATION.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_PR_STATUS->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_AJAX
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] AJAX_ID                        TYPE        STRING
+* | [--->] AJAX_VALUE                     TYPE        STRING
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* | [--->] REQUEST                        TYPE        /NEPTUNE/DATA_REQUEST
+* | [<---] RETURN                         TYPE        /NEPTUNE/AJAX_RETURN
+* | [<-->] NAVIGATION                     TYPE        /NEPTUNE/AJAX_NAVIGATION
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD /neptune/if_nad_server~handle_on_ajax.
+
+    CASE ajax_id.
+      WHEN 'GET_INIT'.
+        get_init_data( ).
+      WHEN OTHERS.
+
+    ENDCASE.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_PR_STATUS->GET_INIT_DATA
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_init_data.
+
+    DATA lt_actors    TYPE tactor_text.
+    DATA lt_dd07v     TYPE STANDARD TABLE OF dd07v.
+    DATA lt_relposted TYPE STANDARD TABLE OF bapirlcorq.
+    DATA ls_relposted TYPE bapirlcorq.
+
+    DATA lv_fieldname TYPE char10.
+    DATA lv_tabix_c   TYPE char1.
+    DATA lv_sort_seq  TYPE i.
+
+    FIELD-SYMBOLS <fs_fieldvalue> TYPE relcode1.
+
+    CLEAR gt_pr_items.
+    CLEAR gt_workitem_det.
+
+    SELECT * FROM eban
+             INTO TABLE @DATA(lt_eban)
+             WHERE gsfrg = @space.
+
+    IF sy-subrc IS NOT INITIAL.
+      RETURN.
+    ENDIF.
+
+    SELECT matnr,
+           matkl
+           FROM mara
+           INTO TABLE @DATA(lt_mara)
+           FOR ALL ENTRIES IN @lt_eban
+           WHERE matnr = @lt_eban-matnr.
+
+    SELECT ekgrp, eknam
+      INTO TABLE @DATA(lt_t024)
+      FROM t024
+      FOR ALL ENTRIES IN @lt_eban
+      WHERE ekgrp = @lt_eban-ekgrp.
+
+    SELECT werks, name1
+           INTO TABLE @DATA(lt_t001w)
+           FROM t001w
+           FOR ALL ENTRIES IN @lt_eban
+           WHERE werks = @lt_eban-werks.
+
+    SELECT * FROM t161u
+             INTO TABLE @DATA(lt_t161u)
+             FOR ALL ENTRIES IN @lt_eban
+             WHERE spras = @sy-langu
+               AND frgkz = @lt_eban-frgkz.
+
+    SELECT * FROM t16fv
+             INTO TABLE @DATA(lt_t16fv)
+             FOR ALL ENTRIES IN @lt_eban
+             WHERE frggr = @lt_eban-frggr
+               AND frgsx = @lt_eban-frgst.
+    IF sy-subrc IS NOT INITIAL.
+* No release strategy details found. Do not proceed further
+      RETURN.
+    ENDIF.
+
+    SELECT * FROM t16fh
+             INTO TABLE @DATA(lt_t16fh)
+             FOR ALL ENTRIES IN @lt_eban
+             WHERE spras = @sy-langu
+               AND frggr = @lt_eban-frggr.
+
+    SELECT * FROM t16ft
+             INTO TABLE @DATA(lt_t16ft)
+             FOR ALL ENTRIES IN @lt_eban
+             WHERE spras = @sy-langu
+               AND frggr = @lt_eban-frggr
+               AND frgsx = @lt_eban-frgst.
+
+    CALL FUNCTION 'DD_DOMVALUES_GET'
+      EXPORTING
+        domname   = 'BANPR'
+        text      = abap_true
+        langu     = sy-langu
+      TABLES
+        dd07v_tab = lt_dd07v.
+
+
+    CLEAR gv_rel_task.
+    SELECT SINGLE value
+           FROM zprpl_afs_const
+           INTO gv_rel_task
+           WHERE classname = 'ZCL_SAMPLE_AFS_PR_STATUS'
+             AND counter   = 1
+             AND fieldname = 'RELEASE_TASK'.
+
+    LOOP AT lt_eban INTO DATA(ls_eban).
+
+      READ TABLE lt_t16fv INTO DATA(ls_t16fv)
+           WITH KEY frggr = ls_eban-frggr
+                    frgsx = ls_eban-frgst.
+      IF sy-subrc IS NOT INITIAL.
+        CONTINUE.
+      ENDIF.
+
+      APPEND INITIAL LINE TO gt_pr_items ASSIGNING FIELD-SYMBOL(<fs_pr_items>).
+      <fs_pr_items>-banfn = ls_eban-banfn.
+      <fs_pr_items>-bnfpo = ls_eban-bnfpo.
+      <fs_pr_items>-ernam = ls_eban-ernam.
+      <fs_pr_items>-erdat = ls_eban-erdat.
+      <fs_pr_items>-line_amount = ls_eban-menge * ls_eban-preis.
+      <fs_pr_items>-waers = ls_eban-waers.
+      <fs_pr_items>-matnr = ls_eban-matnr.
+      <fs_pr_items>-matkl = VALUE #( lt_mara[ matnr = <fs_pr_items>-matnr ]-matkl OPTIONAL ).
+      <fs_pr_items>-txz01 = ls_eban-txz01.
+      <fs_pr_items>-ekgrp = ls_eban-ekgrp.
+      <fs_pr_items>-ekgrp_txt = VALUE #( lt_t024[ ekgrp = <fs_pr_items>-ekgrp ]-eknam OPTIONAL ).
+      <fs_pr_items>-werks = ls_eban-werks.
+      <fs_pr_items>-werks_txt = VALUE #( lt_t001w[ werks = <fs_pr_items>-werks ]-name1 OPTIONAL ).
+      <fs_pr_items>-frgkz = ls_eban-frgkz.
+      <fs_pr_items>-frgkz_txt = VALUE #( lt_t161u[ frgkz = <fs_pr_items>-frgkz ]-fkztx OPTIONAL ).
+
+      <fs_pr_items>-frgzu = ls_eban-frgzu.
+*      <fs_pr_items>-frgzu_txt =
+      <fs_pr_items>-frggr = ls_eban-frggr.
+      <fs_pr_items>-frggr_txt = VALUE #( lt_t16fh[ frggr = <fs_pr_items>-frggr ]-frggt OPTIONAL ).
+
+      <fs_pr_items>-frgst = ls_eban-frgst.
+      <fs_pr_items>-frgst_txt = VALUE #( lt_t16ft[ frggr = <fs_pr_items>-frggr
+                                                   frgsx = <fs_pr_items>-frgst ]-frgxt OPTIONAL ).
+      <fs_pr_items>-frgrl = ls_eban-frgrl.
+      <fs_pr_items>-banpr = ls_eban-banpr.
+      READ TABLE lt_dd07v INTO DATA(ls_dd07v)
+           WITH KEY domvalue_l = ls_eban-banpr.
+      IF sy-subrc IS INITIAL.
+        <fs_pr_items>-banpr_txt = ls_dd07v-ddtext.
+      ENDIF.
+
+      CLEAR lt_relposted.
+      CALL FUNCTION 'BAPI_REQUISITION_GETRELINFO'
+        EXPORTING
+          number                 = ls_eban-banfn
+          item                   = ls_eban-bnfpo
+        TABLES
+          release_already_posted = lt_relposted.
+
+      CLEAR ls_relposted.
+      READ TABLE lt_relposted INTO ls_relposted INDEX 1.
+
+      CLEAR lv_sort_seq.
+
+      LOOP AT lt_t16fv INTO ls_t16fv
+           WHERE frggr = ls_eban-frggr
+             AND frgsx = ls_eban-frgst.
+        CLEAR lv_tabix_c.
+        CLEAR lv_fieldname.
+        CLEAR lt_actors.
+        lv_tabix_c = sy-tabix.
+        lv_sort_seq = lv_sort_seq + 1.
+        <fs_pr_items>-no_levels = <fs_pr_items>-no_levels + 1.
+        CONCATENATE 'REL_CODE' lv_tabix_c INTO lv_fieldname.
+        ASSIGN COMPONENT lv_fieldname OF STRUCTURE ls_relposted TO <fs_fieldvalue>.
+        CALL FUNCTION 'ME_REL_GET_RESPONSIBLE_EBAN'
+          EXPORTING
+            im_eban   = ls_eban
+            im_code   = ls_t16fv-frgco
+          IMPORTING
+            ex_actors = lt_actors.
+
+        LOOP AT lt_actors INTO DATA(ls_actors).
+          APPEND INITIAL LINE TO gt_workitem_det ASSIGNING FIELD-SYMBOL(<fs_workitem_det>).
+
+          <fs_workitem_det>-banfn = ls_eban-banfn.
+          <fs_workitem_det>-bnfpo = ls_eban-bnfpo.
+          <fs_workitem_det>-frgco = ls_t16fv-frgco.
+          <fs_workitem_det>-otype = ls_actors-otype.
+          <fs_workitem_det>-objid = ls_actors-objid.
+          <fs_workitem_det>-short = ls_actors-short.
+          <fs_workitem_det>-stext = ls_actors-stext.
+          IF <fs_fieldvalue> IS ASSIGNED.
+            IF <fs_fieldvalue> IS NOT INITIAL.
+              <fs_workitem_det>-released = abap_true.
+            ENDIF.
+          ENDIF.
+          <fs_workitem_det>-sort_seq   = lv_sort_seq.
+* By Default the status is Not Applicable
+          <fs_workitem_det>-relitemstatus = 'Not Applicable'.
+          update_wf_related_data( CHANGING cs_pr_items     = <fs_pr_items>
+                                           cs_workitem_det = <fs_workitem_det> ).
+
+          IF <fs_workitem_det>-wi_status <> 'COMPLETED'.
+* For pending or not started send the users assigned to position
+            update_position_us_data( CHANGING cs_workitem_det = <fs_workitem_det>
+                                              ct_workitem_det = gt_workitem_det ).
+          ENDIF.
+        ENDLOOP.
+
+      ENDLOOP.
+    ENDLOOP.
+
+    SORT gt_pr_items BY banfn bnfpo.
+    SORT gt_workitem_det BY banfn bnfpo.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_STATUS->UPDATE_POSITION_US_DATA
+* +-------------------------------------------------------------------------------------------------+
+* | [<-->] CS_WORKITEM_DET                TYPE        TY_WORKITEM_DET
+* | [<-->] CT_WORKITEM_DET                TYPE        TT_WORKITEM_DET
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD update_position_us_data.
+
+    DATA lt_down  TYPE STANDARD TABLE OF struc.
+    DATA ls_down  TYPE struc.
+
+    DATA ls_workitem_det TYPE ty_workitem_det.
+
+    DATA lv_plvar TYPE plvar.
+
+    CALL FUNCTION 'RH_GET_PLVAR'
+      EXPORTING
+        no_message = 'X'
+      IMPORTING
+        plvar      = lv_plvar
+      EXCEPTIONS
+        no_plvar   = 1
+        OTHERS     = 2.
+    IF sy-subrc <> 0.
+      lv_plvar = '01'.
+    ENDIF.
+
+    CALL FUNCTION 'RH_STRUC_GET'
+      EXPORTING
+        act_otype      = cs_workitem_det-otype
+        act_objid      = cs_workitem_det-objid
+        act_wegid      = 'WF_ORGUS'
+        act_plvar      = lv_plvar
+      TABLES
+        result_struc   = lt_down
+      EXCEPTIONS
+        no_plvar_found = 1
+        no_entry_found = 2
+        OTHERS         = 3.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+
+    LOOP AT lt_down INTO ls_down.
+      IF ls_down-pup IS INITIAL.
+* Already considered as part of TOP_O
+        CONTINUE.
+      ENDIF.
+
+      IF ls_down-otype = 'P'.
+* If PERNR do not show. Show the User assigned to PERNR
+* as Child of Position
+        CONTINUE.
+      ENDIF.
+
+      IF cs_workitem_det-usnam IS INITIAL.
+        cs_workitem_det-usnam = ls_down-objid.
+      ELSE.
+        ls_workitem_det = cs_workitem_det.
+        ls_workitem_det-usnam = ls_down-objid.
+        APPEND ls_workitem_det TO ct_workitem_det.
+        CLEAR ls_workitem_det.
+      ENDIF.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_PR_STATUS->UPDATE_WF_RELATED_DATA
+* +-------------------------------------------------------------------------------------------------+
+* | [<-->] CS_PR_ITEMS                    TYPE        TY_PR_ITEMS
+* | [<-->] CS_WORKITEM_DET                TYPE        TY_WORKITEM_DET
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD update_wf_related_data.
+
+    DATA lt_worklist_top   TYPE STANDARD TABLE OF swr_wihdr.
+    DATA lt_worklist_child TYPE STANDARD TABLE OF swr_wihdr.
+    DATA lt_return         TYPE STANDARD TABLE OF bapiret2.
+    DATA lt_cont_top       TYPE STANDARD TABLE OF swr_cont.
+
+    DATA ls_useraddr     TYPE bapiaddr3.
+    DATA ls_worklist_dtl TYPE swr_widtl.
+
+    DATA lv_objkey   TYPE swo_typeid.
+    DATA lv_username TYPE bapibname-bapibname.
+    DATA lv_tabix    TYPE sy-tabix.
+
+    lv_objkey = cs_pr_items-banfn.
+
+    CLEAR lt_worklist_top.
+    CLEAR lt_cont_top.
+    CLEAR lt_worklist_child.
+
+
+    CALL FUNCTION 'SAP_WAPI_WORKITEMS_TO_OBJECT'
+      EXPORTING
+        objtype                  = 'BUS2105'
+        objkey                   = lv_objkey
+        selection_status_variant = '0000'
+      TABLES
+        worklist                 = lt_worklist_top.
+
+    LOOP AT lt_worklist_top INTO DATA(ls_worklist_top).
+
+* Workflow exist then default to Not Started
+      cs_workitem_det-relitemstatus = 'Not Started'.
+
+      CALL FUNCTION 'SAP_WAPI_READ_CONTAINER'
+        EXPORTING
+          workitem_id      = ls_worklist_top-wi_id
+        TABLES
+          simple_container = lt_cont_top.
+      READ TABLE lt_cont_top INTO DATA(ls_cont_top)
+           WITH KEY element = 'RELEASECODE'.
+      IF sy-subrc IS INITIAL.
+        IF cs_workitem_det-frgco <> ls_cont_top-value.
+* This Work Item is not for the current release code
+          cs_workitem_det-relitemstatus = 'Not Started'.
+          CONTINUE.
+        ENDIF.
+      ENDIF.
+
+** Workflow Details
+* If required can be uncommented later
+*      cs_pr_items-wi_id         = ls_worklist_top-wi_id.
+*      cs_pr_items-wi_task       = ls_worklist_top-wi_rh_task.
+*      cs_pr_items-wi_creator    = ls_worklist_top-wi_creator+2(60).
+*      cs_pr_items-wi_date       = ls_worklist_top-wi_cd.
+*      cs_pr_items-wi_time       = ls_worklist_top-wi_ct.
+*      cs_pr_items-wi_status     = ls_worklist_top-wi_stat.
+*      cs_pr_items-wi_status_txt = ls_worklist_top-statustext.
+
+* user full name
+*      CLEAR ls_useraddr.
+*      CLEAR cs_pr_items-wi_creator_fullname.
+*      lv_username = cs_pr_items-wi_creator.
+*      CALL FUNCTION 'BAPI_USER_GET_DETAIL'
+*        EXPORTING
+*          username      = lv_username
+*          cache_results = ''
+*        IMPORTING
+*          address       = ls_useraddr
+*        TABLES
+*          return        = lt_return.
+*      cs_pr_items-wi_creator_fullname = ls_useraddr-fullname.
+
+      CALL FUNCTION 'SAP_WAPI_GET_CHILD_WORKITEMS'
+        EXPORTING
+          workitem_id = ls_worklist_top-wi_id
+        TABLES
+          worklist    = lt_worklist_child.
+
+      READ TABLE lt_worklist_child INTO DATA(ls_worklist_child)
+           WITH KEY wi_rh_task = gv_rel_task.
+      IF sy-subrc IS INITIAL.
+        CLEAR ls_worklist_dtl.
+        CALL FUNCTION 'SAP_WAPI_GET_WORKITEM_DETAIL'
+          EXPORTING
+            workitem_id     = ls_worklist_child-wi_id
+          IMPORTING
+            workitem_detail = ls_worklist_dtl.
+        cs_workitem_det-wi_id             = ls_worklist_child-wi_id.
+        IF ls_worklist_dtl-wi_aagent IS NOT INITIAL.
+
+          cs_workitem_det-wi_processor_id   = ls_worklist_dtl-wi_aagent.
+          cs_workitem_det-wi_processor_name = ls_worklist_dtl-wi_aa_name.
+          cs_workitem_det-wi_processed_on   = ls_worklist_dtl-wi_aed.
+          cs_workitem_det-wi_processed_at   = ls_worklist_dtl-wi_aet.
+          cs_workitem_det-wi_status         = ls_worklist_dtl-wi_stat.
+          cs_workitem_det-wi_status_txt     = ls_worklist_dtl-wi_stattext.
+        ENDIF.
+
+        IF cs_workitem_det-wi_status <> 'COMPLETED'.
+          cs_workitem_det-relitemstatus = 'Pending'.
+          EXIT.
+        ENDIF.
+
+        IF cs_pr_items-banpr <> '08'.
+          cs_workitem_det-relitemstatus = 'Approved'.
+          EXIT.
+        ENDIF.
+
+        IF cs_workitem_det-released IS NOT INITIAL.
+          cs_workitem_det-relitemstatus = 'Approved'.
+        ELSE.
+          cs_workitem_det-relitemstatus = 'Rejected'.
+        ENDIF.
+
+        EXIT.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+ENDCLASS.

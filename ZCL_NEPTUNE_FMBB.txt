@@ -1,0 +1,735 @@
+class ZCL_NEPTUNE_FMBB definition
+  public
+  final
+  create public .
+
+public section.
+
+  interfaces /NEPTUNE/IF_RESTAPI .
+
+  types:
+    BEGIN OF ty_attachment,
+        instid       TYPE string,
+        typeid       TYPE string,
+        instid_b     TYPE sofolenti1-doc_id,
+        description  TYPE string,
+        file_ext     TYPE string,
+        file_name    TYPE string,
+        file_size    TYPE string,
+        creat_name   TYPE string,
+        creat_fnam   TYPE string,
+        creat_date   TYPE string,
+        creat_time   TYPE string,
+        content      TYPE string,
+        content_path TYPE string,
+        delete       TYPE boolean,
+      END OF ty_attachment .
+  types TT_ITEM type ZTT_BAPI_0050_ITEM .
+  types TT_PERIOD type ZTT_BAPI_0050_PERIOD .
+  types TT_LONGTEXT type ZTT_BAPI_0050_LONGTEXT .
+  types TT_EXTIN type ZTT_BAPIPAREX .
+  types TT_RETURN type BAPIRET2_TT .
+
+  data GT_STAGING_HDR type ZTT_ZFMBB_HDR .
+  data GT_STAGING_ITEM type ZTT_ZFMBB_ITEM .
+  data GT_STAGING_SITEM type ZTT_ZFMBB_SITEM .
+  data GT_STAGING_PRD type ZTT_ZFMBB_PRD .
+  data GT_STAGING_SPRD type ZTT_ZFMBB_SPRD .
+  data GT_STAGING_LTXT type ZTT_ZFMBB_LTXT .
+  data GT_STAGING_EXTIN type ZTT_ZFMBB_EXTIN .
+  data GV_REFID type CHAR30 .
+  data GT_RETURN type BAPIRET2_TT .
+  data GS_HEADER type BAPI_0050_HEADER .
+  data GS_HEADER_ADD type BAPI_0050_HEADER_ADD .
+  data GT_ITEM type TT_ITEM .
+  data GT_SENDER type TT_ITEM .
+  data GT_PERIOD type TT_PERIOD .
+  data GT_SENDER_PRD type TT_PERIOD .
+  data GT_LONGTEXT type TT_LONGTEXT .
+  data GT_EXTIN type TT_EXTIN .
+  data GV_FMAREA type BAPI_0050_FIELDS-FM_AREA .
+  data GV_DOCYEAR type BAPI_0050_FIELDS-DOC_YEAR .
+  data GV_DOCNUM type BAPI_0050_FIELDS-DOCUMENT .
+  data GS_PERIOD type BAPI_0050_PERIOD-BUDGETING_PERIOD .
+  data:
+    gt_attach_new TYPE STANDARD TABLE OF ty_attachment .
+  data GS_ATTACHMENT type TY_ATTACHMENT .
+
+  methods READ_DOC_DETAIL
+    importing
+      !I_FM_AREA type BAPI_0050_FIELDS-FM_AREA
+      !I_DOCYEAR type BAPI_0050_FIELDS-DOC_YEAR
+      !I_DOCNUMBER type BAPI_0050_FIELDS-DOCUMENT
+      !I_GET_ITEM type ABAP_BOOL default ABAP_TRUE
+      !I_GET_PERIOD type ABAP_BOOL default ABAP_TRUE
+      !I_GET_LONGTXT type ABAP_BOOL default ABAP_TRUE
+      !I_LANGUAGE type BAPI_0050_FIELDS-LANGUAGE optional .
+    "Determine budgeting period from posting date (FI period variant)
+  methods DETERMINE_BUDGETING_PERIOD
+    importing
+      !I_BUKRS type BUKRS
+      !I_POSTING_DATE type SY-DATUM
+    returning
+      value(R_BUPER3) type BAPI_0050_PERIOD-BUDGETING_PERIOD
+    raising
+      CX_SY_NO_HANDLER .
+  methods UPDATE_STATUS
+    importing
+      !I_REFID type CHAR30
+      !I_STATUS type CHAR10 .
+  methods GET_FOR_APPROVAL
+    importing
+      !I_STATUS type CHAR10 default 'SUBMITTED'
+      !I_WITH_ITEMS type ABAP_BOOL default ABAP_TRUE
+      !I_WITH_SENDER type ABAP_BOOL default ABAP_FALSE
+      !I_WITH_PERIODS type ABAP_BOOL default ABAP_FALSE
+      !I_WITH_TEXT type ABAP_BOOL default ABAP_FALSE
+      !I_WITH_EXTIN type ABAP_BOOL default ABAP_FALSE .
+    "Direct call to the BAPI
+  methods CALL_BAPI
+    importing
+      !I_REFID type CHAR30
+      !I_TEST type ABAP_BOOL
+      !I_HEADER type BAPI_0050_HEADER
+      !I_HEADER_ADD type BAPI_0050_HEADER_ADD
+      !IT_ITEM type TT_ITEM
+      !IT_SENDER type TT_ITEM
+      !IT_PERIOD type TT_PERIOD
+      !IT_SENDER_PRD type TT_PERIOD
+      !IT_LONGTEXT type TT_LONGTEXT
+      !IT_EXTIN type TT_EXTIN
+    exporting
+      !E_FMAREA type BAPI_0050_FIELDS-FM_AREA
+      !E_DOCYEAR type BAPI_0050_FIELDS-DOC_YEAR
+      !E_DOCNUM type BAPI_0050_FIELDS-DOCUMENT
+      !ET_RETURN type TT_RETURN .
+    "Submit for later approval: store payload to Z tables
+  methods SUBMIT
+    importing
+      !IV_POST_IMMEDIATELY type XFELD default SPACE .
+    "Approve: read payload by REFID and call the BAPI
+  methods APPROVE
+    importing
+      !I_REFID type CHAR30
+      !I_TEST type ABAP_BOOL default SPACE .
+  methods SAVE_ATTACHMENT
+    importing
+      !IV_FM_AREA type BAPI_0050_FIELDS-FM_AREA
+      !IV_DOCYEAR type BAPI_0050_FIELDS-DOC_YEAR
+      !IV_DOCNUMBER type BAPI_0050_FIELDS-DOCUMENT .
+  PRIVATE SECTION.
+
+    METHODS has_hard_error
+      IMPORTING
+        !it_return   TYPE tt_return
+      RETURNING
+        VALUE(r_has) TYPE abap_bool .
+ENDCLASS.
+
+
+
+CLASS ZCL_NEPTUNE_FMBB IMPLEMENTATION.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_NEPTUNE_FMBB->APPROVE
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] I_REFID                        TYPE        CHAR30
+* | [--->] I_TEST                         TYPE        ABAP_BOOL (default =SPACE)
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD approve.
+    DATA: ls_hdr        TYPE zfmbb_hdr,
+          lt_item       TYPE tt_item,
+          lt_sender     TYPE tt_item,
+          lt_period     TYPE tt_period,
+          lt_sender_prd TYPE tt_period,
+          lt_longtext   TYPE tt_longtext,
+          lt_extin      TYPE tt_extin,
+          ls_header     TYPE bapi_0050_header,
+          ls_header_add TYPE bapi_0050_header_add.
+
+    CLEAR:gv_fmarea, gv_docyear, gv_docnum, gt_return.
+
+    SELECT SINGLE * FROM zfmbb_hdr INTO ls_hdr WHERE refid = i_refid.
+    IF sy-subrc <> 0.
+      gt_return = VALUE #( ( type = 'E' id = 'ZFMBB' number = '001' message = |REFID { i_refid } not found| ) ).
+      RETURN.
+    ENDIF.
+
+    "Rehydrate header structures from includes
+    ls_header     = CORRESPONDING #( ls_hdr ).
+    ls_header_add = CORRESPONDING #( ls_hdr ).
+
+    "Read line tables and map back to BAPI tables
+    SELECT * FROM zfmbb_item  INTO TABLE @DATA(lt_zitem)  WHERE refid = @i_refid ORDER BY seqno.
+    SELECT * FROM zfmbb_sitem INTO TABLE @DATA(lt_zsitem) WHERE refid = @i_refid ORDER BY seqno.
+    SELECT * FROM zfmbb_prd   INTO TABLE @DATA(lt_zprd)   WHERE refid = @i_refid ORDER BY seqno.
+    SELECT * FROM zfmbb_sprd  INTO TABLE @DATA(lt_zsprd)  WHERE refid = @i_refid ORDER BY seqno.
+    SELECT * FROM zfmbb_ltxt  INTO TABLE @DATA(lt_zltxt)  WHERE refid = @i_refid ORDER BY seqno.
+    SELECT * FROM zfmbb_extin INTO TABLE @DATA(lt_zext)   WHERE refid = @i_refid ORDER BY seqno.
+
+    lt_item       = CORRESPONDING #( lt_zitem ).
+    lt_sender     = CORRESPONDING #( lt_zsitem ).
+    lt_period     = CORRESPONDING #( lt_zprd ).
+    lt_sender_prd = CORRESPONDING #( lt_zsprd ).
+    lt_longtext   = CORRESPONDING #( lt_zltxt ).
+    lt_extin      = CORRESPONDING #( lt_zext ).
+
+    call_bapi(
+      EXPORTING
+        i_refid       = i_refid
+        i_test        = i_test
+        i_header      = ls_header
+        i_header_add  = ls_header_add
+        it_item       = lt_item
+        it_sender     = lt_sender
+        it_period     = lt_period
+        it_sender_prd = lt_sender_prd
+        it_longtext   = lt_longtext
+        it_extin      = lt_extin
+      IMPORTING
+        e_fmarea      = gv_fmarea
+        e_docyear     = gv_docyear
+        e_docnum      = gv_docnum
+        et_return     = gt_return
+    ).
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_NEPTUNE_FMBB->CALL_BAPI
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] I_REFID                        TYPE        CHAR30
+* | [--->] I_TEST                         TYPE        ABAP_BOOL
+* | [--->] I_HEADER                       TYPE        BAPI_0050_HEADER
+* | [--->] I_HEADER_ADD                   TYPE        BAPI_0050_HEADER_ADD
+* | [--->] IT_ITEM                        TYPE        TT_ITEM
+* | [--->] IT_SENDER                      TYPE        TT_ITEM
+* | [--->] IT_PERIOD                      TYPE        TT_PERIOD
+* | [--->] IT_SENDER_PRD                  TYPE        TT_PERIOD
+* | [--->] IT_LONGTEXT                    TYPE        TT_LONGTEXT
+* | [--->] IT_EXTIN                       TYPE        TT_EXTIN
+* | [<---] E_FMAREA                       TYPE        BAPI_0050_FIELDS-FM_AREA
+* | [<---] E_DOCYEAR                      TYPE        BAPI_0050_FIELDS-DOC_YEAR
+* | [<---] E_DOCNUM                       TYPE        BAPI_0050_FIELDS-DOCUMENT
+* | [<---] ET_RETURN                      TYPE        TT_RETURN
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD call_bapi.
+    DATA: lv_testrun    TYPE bapi_0050_fields-testrun,
+          lt_item       TYPE tt_item,
+          lt_sender     TYPE tt_item,
+          lt_period     TYPE tt_period,
+          lt_sender_prd TYPE tt_period,
+          lt_longtext   TYPE tt_longtext,
+          lt_extin      TYPE tt_extin.
+
+    CLEAR: e_fmarea, e_docyear, e_docnum, et_return.
+
+    lv_testrun = COND #( WHEN i_test = abap_true THEN 'X' ELSE space ).
+
+    "Work on local copies (BAPIs sometimes change passed TABLES params)
+    lt_item       = it_item.
+    lt_sender     = it_sender.
+    lt_period     = it_period.
+    lt_sender_prd = it_sender_prd.
+    lt_longtext   = it_longtext.
+    lt_extin      = it_extin.
+
+    CALL FUNCTION 'BAPI_0050_CREATE'
+      EXPORTING
+        header_data        = i_header
+        header_data_add    = i_header_add
+        testrun            = lv_testrun
+        update_mode        = '1'
+      IMPORTING
+        fmarea             = e_fmarea
+        documentyear       = e_docyear
+        documentnumber     = e_docnum
+      TABLES
+        item_data          = lt_item
+        sender_item_data   = lt_sender
+        period_data        = lt_period
+        sender_period_data = lt_sender_prd
+        long_text          = lt_longtext
+        extension_in       = lt_extin
+        return             = et_return.
+
+    gt_return = et_return.
+
+    IF i_test = abap_false.
+      IF has_hard_error( et_return ) = abap_false.
+        CALL FUNCTION 'BAPI_TRANSACTION_COMMIT' EXPORTING wait = abap_true.
+        update_status(
+        i_refid = i_refid
+        i_status = 'POSTED'
+        ).
+      ELSE.
+        CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'.
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_NEPTUNE_FMBB->DETERMINE_BUDGETING_PERIOD
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] I_BUKRS                        TYPE        BUKRS
+* | [--->] I_POSTING_DATE                 TYPE        SY-DATUM
+* | [<-()] R_BUPER3                       TYPE        BAPI_0050_PERIOD-BUDGETING_PERIOD
+* | [!CX!] CX_SY_NO_HANDLER
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD determine_budgeting_period.
+    DATA: lv_periv TYPE t001-periv,
+          lv_poper TYPE poper,
+          lv_gjahr TYPE gjahr.
+
+    SELECT SINGLE periv
+      INTO lv_periv
+      FROM t001
+     WHERE bukrs = i_bukrs.
+
+    CALL FUNCTION 'DATE_TO_PERIOD_CONVERT'
+      EXPORTING
+        i_date  = i_posting_date
+        i_periv = lv_periv
+      IMPORTING
+        e_buper = lv_poper
+        e_gjahr = lv_gjahr.
+
+    r_buper3 = |{ lv_poper ALPHA = IN WIDTH = 3 }|.
+
+    gs_period = r_buper3.
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_NEPTUNE_FMBB->GET_FOR_APPROVAL
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] I_STATUS                       TYPE        CHAR10 (default ='SUBMITTED')
+* | [--->] I_WITH_ITEMS                   TYPE        ABAP_BOOL (default =ABAP_TRUE)
+* | [--->] I_WITH_SENDER                  TYPE        ABAP_BOOL (default =ABAP_FALSE)
+* | [--->] I_WITH_PERIODS                 TYPE        ABAP_BOOL (default =ABAP_FALSE)
+* | [--->] I_WITH_TEXT                    TYPE        ABAP_BOOL (default =ABAP_FALSE)
+* | [--->] I_WITH_EXTIN                   TYPE        ABAP_BOOL (default =ABAP_FALSE)
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_for_approval.
+
+    CLEAR: gt_staging_hdr, gt_staging_item, gt_staging_sitem, gt_staging_prd, gt_staging_sprd, gt_staging_ltxt, gt_staging_extin.
+
+    "1) Headers awaiting approval
+    SELECT *
+      FROM zfmbb_hdr
+      INTO TABLE @gt_staging_hdr
+     WHERE status = @i_status.
+
+    SORT gt_staging_hdr BY erDAT DESCENDING erzet DESCENDING.
+
+    IF gt_staging_hdr IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    "2) Optional child fetches (only when requested)
+    IF i_with_items = abap_true.
+      SELECT *
+        FROM zfmbb_item
+        INTO TABLE @gt_staging_item
+        FOR ALL ENTRIES IN @gt_staging_hdr
+       WHERE refid = @gt_staging_hdr-refid.
+
+      SORT gt_staging_item BY refid seqno.
+
+    ENDIF.
+
+    IF i_with_sender = abap_true.
+      SELECT *
+        FROM zfmbb_sitem
+        INTO TABLE @gt_staging_sitem
+        FOR ALL ENTRIES IN @gt_staging_hdr
+       WHERE refid = @gt_staging_hdr-refid.
+
+      SORT gt_staging_sitem BY refid seqno.
+
+    ENDIF.
+
+    IF i_with_periods = abap_true.
+      SELECT *
+        FROM zfmbb_prd
+        INTO TABLE @gt_staging_prd
+        FOR ALL ENTRIES IN @gt_staging_hdr
+       WHERE refid = @gt_staging_hdr-refid.
+      SORT gt_staging_prd BY refid seqno.
+
+
+      SELECT *
+        FROM zfmbb_sprd
+        INTO TABLE @gt_staging_sprd
+        FOR ALL ENTRIES IN @gt_staging_hdr
+       WHERE refid = @gt_staging_hdr-refid.
+      SORT gt_staging_sprd BY refid seqno.
+    ENDIF.
+
+    IF i_with_text = abap_true.
+      SELECT *
+        FROM zfmbb_ltxt
+        INTO TABLE @gt_staging_ltxt
+        FOR ALL ENTRIES IN @gt_staging_hdr
+       WHERE refid = @gt_staging_hdr-refid.
+
+      SORT gt_staging_ltxt BY refid seqno.
+    ENDIF.
+
+    IF i_with_extin = abap_true.
+      SELECT *
+        FROM zfmbb_extin
+        INTO TABLE @gt_staging_extin
+        FOR ALL ENTRIES IN @gt_staging_hdr
+       WHERE refid = @gt_staging_hdr-refid.
+      SORT gt_staging_extin BY refid seqno.
+    ENDIF.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_NEPTUNE_FMBB->HAS_HARD_ERROR
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] IT_RETURN                      TYPE        TT_RETURN
+* | [<-()] R_HAS                          TYPE        ABAP_BOOL
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD has_hard_error.
+    r_has = abap_false.
+    LOOP AT it_return ASSIGNING FIELD-SYMBOL(<r>).
+      IF <r>-type = 'E' OR <r>-type = 'A' OR <r>-type = 'X'.
+        r_has = abap_true.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_NEPTUNE_FMBB->READ_DOC_DETAIL
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] I_FM_AREA                      TYPE        BAPI_0050_FIELDS-FM_AREA
+* | [--->] I_DOCYEAR                      TYPE        BAPI_0050_FIELDS-DOC_YEAR
+* | [--->] I_DOCNUMBER                    TYPE        BAPI_0050_FIELDS-DOCUMENT
+* | [--->] I_GET_ITEM                     TYPE        ABAP_BOOL (default =ABAP_TRUE)
+* | [--->] I_GET_PERIOD                   TYPE        ABAP_BOOL (default =ABAP_TRUE)
+* | [--->] I_GET_LONGTXT                  TYPE        ABAP_BOOL (default =ABAP_TRUE)
+* | [--->] I_LANGUAGE                     TYPE        BAPI_0050_FIELDS-LANGUAGE(optional)
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+METHOD read_doc_detail.
+
+  "Assumed method signature:
+  "  IMPORTING
+  "    i_fm_area     TYPE bapi_0050_fields-fm_area
+  "    i_docyear     TYPE bapi_0050_fields-doc_year
+  "    i_docnumber   TYPE bapi_0050_fields-document
+  "    i_get_item    TYPE abap_bool DEFAULT abap_true
+  "    i_get_period  TYPE abap_bool DEFAULT abap_true
+  "    i_get_longtxt TYPE abap_bool DEFAULT abap_true
+  "    i_language    TYPE bapi_0050_fields-language OPTIONAL
+
+  DATA:
+    ls_HEADER     TYPE  bapi_0050_header_get,
+    ls_HEADER_ADD TYPE  bapi_0050_header_add,
+    lt_ITEM       TYPE  TABLE OF bapi_0050_item_get,
+    lt_SENDER     TYPE  TABLE OF bapi_0050_item_get,
+    lt_PERIOD     TYPE TABLE OF bapi_0050_period_get,
+    lt_SENDER_PRD TYPE TABLE OF bapi_0050_period_get.
+
+  CLEAR: gs_header,
+         gs_header_add,
+         gt_item,
+         gt_sender,
+         gt_period,
+         gt_sender_prd,
+         gt_longtext,
+         gt_extin,
+         gt_return.
+
+  CALL FUNCTION 'BAPI_0050_GET_DETAIL'
+    EXPORTING
+      fmarea             = i_fm_area
+      documentyear       = i_docyear
+      documentnumber     = i_docnumber
+      get_item           = COND #( WHEN i_get_item = abap_true THEN 'X' ELSE space )
+      get_period         = COND #( WHEN i_get_period = abap_true THEN 'X' ELSE space )
+      get_long_text      = COND #( WHEN i_get_longtxt = abap_true THEN 'X' ELSE space )
+      language           = COND #( WHEN i_language IS INITIAL THEN sy-langu ELSE i_language )
+    IMPORTING
+      header_data        = ls_header
+      header_data_add    = ls_header_add
+    TABLES
+      item_data          = lt_item
+      sender_item_data   = lt_sender
+      period_data        = lt_period
+      sender_period_data = lt_sender_prd
+      long_text          = gt_longtext
+      extension_in       = gt_extin
+      return             = gt_return.
+
+  "Optional: raise/handle if hard error
+  IF has_hard_error( gt_return ) = abap_false.
+    MOVE-CORRESPONDING ls_header TO gs_header.
+    MOVE-CORRESPONDING ls_header_add TO gs_header_add.
+    MOVE-CORRESPONDING lt_item TO gt_item.
+    MOVE-CORRESPONDING lt_sender to gt_sender.
+    MOVE-CORRESPONDING lt_period to gt_period.
+    MOVE-CORRESPONDING lt_sender_prd to gt_sender_prd.
+  ENDIF.
+
+ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_NEPTUNE_FMBB->SAVE_ATTACHMENT
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] IV_FM_AREA                     TYPE        BAPI_0050_FIELDS-FM_AREA
+* | [--->] IV_DOCYEAR                     TYPE        BAPI_0050_FIELDS-DOC_YEAR
+* | [--->] IV_DOCNUMBER                   TYPE        BAPI_0050_FIELDS-DOCUMENT
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD save_attachment.
+
+    DATA lt_solix  TYPE STANDARD TABLE OF solix.
+    DATA lt_header TYPE STANDARD TABLE OF solisti1.
+    DATA ls_header TYPE solisti1.
+
+    DATA lv_folder_id      TYPE soodk.
+    "DATA lv_object_id      TYPE soobjinfi1-object_id.
+    DATA lv_object_id TYPE srgbtbrel-instid_a.
+    DATA lv_rolea          TYPE borident.
+    DATA lv_roleb          TYPE borident.
+    DATA lv_file_name(255) TYPE c.
+    DATA lv_file_type(9)   TYPE c.
+    DATA lv_length         TYPE i.
+    DATA lv_length_f       TYPE i.
+    DATA lv_length_e       TYPE i.
+    DATA lv_pre            TYPE string.
+    DATA lv_data           TYPE string.
+    DATA lv_datax          TYPE xstring.
+    DATA lv_doc_type       TYPE soodk-objtp.
+    DATA lv_doc_data       TYPE sodocchgi1.
+    DATA lv_doc_info       TYPE sofolenti1.
+    DATA lv_ajax_value     TYPE string.
+
+* Get Root Folder
+    CALL FUNCTION 'SO_FOLDER_ROOT_ID_GET'
+      EXPORTING
+        owner     = sy-uname
+        region    = 'B'
+      IMPORTING
+        folder_id = lv_folder_id.
+
+    CONCATENATE iv_fm_area iv_docyear iv_docnumber INTO lv_object_id.
+
+* Create New
+    LOOP AT gt_attach_new INTO gs_attachment WHERE content IS NOT INITIAL.
+
+*   Init
+      CLEAR lt_header.
+      CLEAR lt_solix.
+      CLEAR lv_datax.
+
+*   Split Mimetype
+      SPLIT gs_attachment-content AT ',' INTO lv_pre
+                                              lv_data.
+
+      CONCATENATE gs_attachment-description
+                  gs_attachment-file_ext
+                  INTO lv_file_name
+                  SEPARATED BY '.'.
+      lv_file_type = gs_attachment-file_ext.
+
+
+*   Set Document Type
+      CASE lv_file_type.
+
+        WHEN 'JPEG'.
+          lv_doc_type = 'JPG'.
+
+        WHEN 'XLSX'.
+          lv_doc_type = 'XLS'.
+
+        WHEN 'DOCX'.
+          lv_doc_type = 'DOC'.
+
+        WHEN 'PPTX'.
+          lv_doc_type = 'PPT'.
+
+        WHEN OTHERS.
+          lv_doc_type = lv_file_type.
+
+      ENDCASE.
+
+*   File Name
+      lv_length_f  = strlen( gs_attachment-description ).
+      lv_length_e  = strlen( lv_file_type ) + 1.
+      lv_length    = lv_length_f - lv_length_e.
+
+*   Original filename
+      CONCATENATE '&SO_FILENAME='
+                   lv_file_name
+                  INTO ls_header-line.
+
+      APPEND ls_header TO lt_header.
+
+*   Decode Base64
+      CALL FUNCTION 'SCMS_BASE64_DECODE_STR'
+        EXPORTING
+          input  = lv_data
+        IMPORTING
+          output = lv_datax
+        EXCEPTIONS
+          failed = 1
+          OTHERS = 2.
+
+*   Document Information
+      lv_doc_data-obj_name  = gs_attachment-description.
+      lv_doc_data-obj_descr = gs_attachment-description.
+      lv_doc_data-obj_langu = sy-langu.
+      lv_doc_data-doc_size  = xstrlen( lv_datax ).
+
+*   Convert to table
+      CALL METHOD cl_document_bcs=>xstring_to_solix
+        EXPORTING
+          ip_xstring = lv_datax
+        RECEIVING
+          rt_solix   = lt_solix.
+
+*   Insert Document
+      CALL FUNCTION 'SO_DOCUMENT_INSERT_API1'
+        EXPORTING
+          folder_id                  = lv_folder_id
+          document_data              = lv_doc_data
+          document_type              = lv_doc_type
+        IMPORTING
+          document_info              = lv_doc_info
+        TABLES
+          object_header              = lt_header
+          contents_hex               = lt_solix
+        EXCEPTIONS
+          folder_not_exist           = 1
+          document_type_not_exist    = 2
+          operation_no_authorization = 3
+          parameter_error            = 4
+          x_error                    = 5
+          enqueue_error              = 6
+          OTHERS                     = 7.
+
+*    Relation Keys
+      lv_rolea-objtype = 'BUS0050'.
+      lv_rolea-objkey  = lv_object_id.
+
+      lv_roleb-objtype = 'MESSAGE'.
+
+      CONCATENATE lv_folder_id
+                  lv_doc_info-object_id
+                  INTO lv_roleb-objkey RESPECTING BLANKS.
+
+*   Create Relation
+      CALL FUNCTION 'BINARY_RELATION_CREATE_COMMIT'
+        EXPORTING
+          obj_rolea      = lv_rolea
+          obj_roleb      = lv_roleb
+          relationtype   = 'ATTA'
+        EXCEPTIONS
+          no_model       = 1
+          internal_error = 2
+          unknown        = 3
+          OTHERS         = 4.
+
+    ENDLOOP.
+
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_NEPTUNE_FMBB->SUBMIT
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] IV_POST_IMMEDIATELY            TYPE        XFELD (default =SPACE)
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD submit.
+    DATA: lv_refid TYPE char30,
+          lv_seq   TYPE num6.
+
+    lv_refid = |FMBB_{ sy-datum }_{ sy-uzeit }|.
+    gv_refid  = lv_refid.
+
+    IF iv_post_immediately = abap_true.
+
+      " Post  now
+      CALL METHOD me->call_bapi
+        EXPORTING
+          i_refid       = space
+          i_test        = space
+          i_header      = gs_header
+          i_header_add  = gs_header_add
+          it_item       = gt_item
+          it_sender     = gt_sender
+          it_period     = gt_period
+          it_sender_prd = gt_sender_prd
+          it_longtext   = gt_longtext
+          it_extin      = gt_extin.
+
+    ELSE.
+
+      "Header
+      DATA ls_hdr TYPE zfmbb_hdr.
+      CLEAR ls_hdr.
+      ls_hdr-refid = lv_refid.
+      ls_hdr-erdat = sy-datum.
+      ls_hdr-erzet = sy-uzeit.
+      ls_hdr-ernam = sy-uname.
+      ls_hdr-status = 'SUBMITTED'.
+      ls_hdr = CORRESPONDING #( BASE ( ls_hdr ) gs_header ).
+      ls_hdr = CORRESPONDING #( BASE ( ls_hdr ) gs_header_add ).
+
+      INSERT zfmbb_hdr FROM ls_hdr.
+
+      "Helper macro for line tables
+      FIELD-SYMBOLS: <ls_any> TYPE any.
+      DEFINE ins_lines.
+        lv_seq = '000001'.
+        LOOP AT &1 ASSIGNING <ls_any>.
+          DATA(&2) = VALUE &3( refid = lv_refid seqno = lv_seq ).
+          &2 = CORRESPONDING #( BASE ( &2 ) <ls_any> ).
+          INSERT &4 FROM &2.
+          lv_seq = lv_seq + 1.
+        ENDLOOP.
+      END-OF-DEFINITION.
+
+      ins_lines gt_item       ls_i  zfmbb_item  zfmbb_item.
+      ins_lines gt_sender     ls_si zfmbb_sitem zfmbb_sitem.
+      ins_lines gt_period     ls_p  zfmbb_prd   zfmbb_prd.
+      ins_lines gt_sender_prd ls_sp zfmbb_sprd  zfmbb_sprd.
+      ins_lines gt_longtext   ls_l  zfmbb_ltxt  zfmbb_ltxt.
+      ins_lines gt_extin      ls_e  zfmbb_extin zfmbb_extin.
+
+      COMMIT WORK.
+
+    ENDIF.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_NEPTUNE_FMBB->UPDATE_STATUS
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] I_REFID                        TYPE        CHAR30
+* | [--->] I_STATUS                       TYPE        CHAR10
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD update_status.
+
+    UPDATE zfmbb_hdr
+    SET status = @i_status
+    WHERE refid = @i_refid
+    AND status <> 'POSTED'.
+
+    IF sy-subrc = 0.
+      COMMIT WORK.
+    ENDIF.
+
+  ENDMETHOD.
+ENDCLASS.

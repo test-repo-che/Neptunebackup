@@ -1,0 +1,41 @@
+class ZCL_SAMPLE_AFS_FMBB_CREATE definition
+  public
+  create public .
+
+public section.
+
+  interfaces /NEPTUNE/IF_NAD_SERVER .
+
+  data GT_EXISTINGDOCS type FMED_T_FMBH .
+protected section.
+private section.
+ENDCLASS.
+
+
+
+CLASS ZCL_SAMPLE_AFS_FMBB_CREATE IMPLEMENTATION.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_FMBB_CREATE->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_AJAX
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] AJAX_ID                        TYPE        STRING
+* | [--->] AJAX_VALUE                     TYPE        STRING
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* | [--->] REQUEST                        TYPE        /NEPTUNE/DATA_REQUEST
+* | [<---] RETURN                         TYPE        /NEPTUNE/AJAX_RETURN
+* | [<-->] NAVIGATION                     TYPE        /NEPTUNE/AJAX_NAVIGATION
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD /neptune/if_nad_server~handle_on_ajax.
+
+    CASE ajax_id.
+      WHEN 'EXISTING_DOCS'.
+
+        SELECT *  INTO CORRESPONDING FIELDS OF TABLE
+gt_existingdocs FROM fmbh WHERE docyear = '2026' AND fm_area = 'N100'.
+
+    ENDCASE.
+
+  ENDMETHOD.
+ENDCLASS.

@@ -1,0 +1,672 @@
+class ZCL_SAMPLE_AFS_GR_PO definition
+  public
+  final
+  create public .
+
+public section.
+
+  interfaces /NEPTUNE/IF_NAD_SERVER .
+
+  types:
+    BEGIN OF ty_search_param,
+        po_num TYPE ebeln,
+      END OF ty_search_param .
+  types:
+    BEGIN OF ty_po_list,
+        ebeln          TYPE ekko-ebeln,
+        bsart          TYPE ekko-bsart,
+        bsart_txt      TYPE batxt,
+        bldat          TYPE bldat,
+        budat          TYPE budat,
+        bedat          TYPE ekko-bedat,
+        ekorg          TYPE ekko-ekorg,
+        ekorg_txt      TYPE ekotx,
+        ekgrp	         TYPE ekko-ekgrp,
+        ekgrp_txt      TYPE eknam,
+        bukrs	         TYPE ekko-bukrs,
+        bukrs_txt      TYPE butxt,
+        lifnr          TYPE ekko-lifnr,
+        lifnr_txt      TYPE name1_gp,
+        name1          TYPE lfa1-name1,
+        netwr          TYPE ekpo-netwr,
+        waers          TYPE ekko-waers,
+        dlv_status     TYPE string,
+        header_txt     TYPE bktxt,
+        bill_of_lading TYPE frbnr,
+        ref_doc_no     TYPE xblnr,
+        gr_gi_slip_no  TYPE xabln.
+        INCLUDE TYPE mepo_status AS statusdata.
+      TYPES END OF ty_po_list .
+  types:
+    BEGIN OF ty_po_item,
+        select      TYPE boolean,
+        ebeln       TYPE ekpo-ebeln,
+        ebelp       TYPE ekpo-ebelp,
+        matnr       TYPE ekpo-matnr,
+        txz01       TYPE txz01,
+        werks       TYPE ekpo-werks,
+        werks_txt   TYPE name1,
+        lgort       TYPE ekpo-lgort,
+        lgort_txt   TYPE lgobe,
+        ordmg       TYPE bstmg, "Purchase Order Quantity
+        ordmgme     TYPE bstme, "Purchase Order Unit of Measure
+        ordmgme_txt TYPE mseh3,
+        ofmng       TYPE mengv13, "Open Quantity
+        ofmngme	    TYPE tms_open_unit, "Open Quantity Unit
+        ofmngme_txt TYPE mseh3,
+        wesbs       TYPE wesbs, "Goods Receipt Blocked Stock in Order Unit
+        erfmg       TYPE erfmg, "Quantity in unit of entry
+        erfme       TYPE erfme, "
+        erfme_txt   TYPE mseh3,
+        grqmg       TYPE bstmg, " GR quantity
+        grqme       TYPE meins, " GR quantity Unit
+        grqme_txt   TYPE meins, " GR quantity Unit
+        insmk       TYPE ekpo-insmk,
+        insmk_txt   TYPE text17,
+        elikz       TYPE boolean,
+        status_txt  TYPE string,
+        status_cs   TYPE i,
+        set_vis     TYPE boolean,
+        reset_vis   TYPE boolean,
+
+      END OF ty_po_item .
+  types:
+    BEGIN OF ty_storage_loc,
+        werks	TYPE werks_d,
+        lgort	TYPE lgort_d,
+        lgobe	TYPE lgobe,
+      END OF ty_storage_loc .
+  types:
+    tt_storage_loc TYPE SORTED TABLE OF ty_storage_loc WITH UNIQUE KEY werks lgort .
+  types:
+    BEGIN OF ty_attachment,
+        instid       TYPE string,
+        typeid       TYPE string,
+        instid_b     TYPE sofolenti1-doc_id,
+        description  TYPE string,
+        file_ext     TYPE string,
+        file_name    TYPE string,
+        file_size    TYPE string,
+        creat_name   TYPE string,
+        creat_fnam   TYPE string,
+        creat_date   TYPE string,
+        creat_time   TYPE string,
+        content      TYPE string,
+        content_path TYPE string,
+        delete       TYPE boolean,
+      END OF ty_attachment .
+
+  data:
+    gt_po_list  TYPE STANDARD TABLE OF ty_po_list .
+  data GS_PO type TY_PO_LIST .
+  data:
+    gt_po_items TYPE STANDARD TABLE OF ty_po_item .
+  data GS_PO_ITEM type TY_PO_ITEM .
+  data:
+    gt_attach_new TYPE STANDARD TABLE OF ty_attachment .
+  data GS_ATTACHMENT type TY_ATTACHMENT .
+  data GS_SEARCH_PARAM type TY_SEARCH_PARAM .
+  data GT_MESSAGES type BAPIRET2_T .
+  data GS_MESSAGE type BAPIRET2 .
+  data GT_STORAGE_LOC type TT_STORAGE_LOC .
+  data RT_VENDOR type /NEPTUNE/RANGE_TAB .
+  data RT_CREATED_DATE type /NEPTUNE/RANGE_TAB .
+  data RT_PURCH_ORG type /NEPTUNE/RANGE_TAB .
+  data RT_PURCH_GROUP type /NEPTUNE/RANGE_TAB .
+  data RT_COCODE type /NEPTUNE/RANGE_TAB .
+  data RT_PONUMBER type /NEPTUNE/RANGE_TAB .
+  data RT_MATERIAL type /NEPTUNE/RANGE_TAB .
+  data RT_PLANT type /NEPTUNE/RANGE_TAB .
+  constants GC_BSTYP_F type BSTYP value 'F' ##NO_TEXT.
+protected section.
+private section.
+
+  methods INIT .
+  methods GET_PO_DETAILS .
+  methods SAVE_MATDOC .
+  methods GET_PO_HEADER_STATUS
+    importing
+      !IV_PO_NUMBER type EBELN
+    exporting
+      !ES_PO_HEADER_STATUSES type MEPO_STATUS .
+  methods SAVE_ATTACHMENT
+    importing
+      !IV_MBLNR type MBLNR
+      !IV_MJAHR type MJAHR .
+ENDCLASS.
+
+
+
+CLASS ZCL_SAMPLE_AFS_GR_PO IMPLEMENTATION.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_GR_PO->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_AJAX
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] AJAX_ID                        TYPE        STRING
+* | [--->] AJAX_VALUE                     TYPE        STRING
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* | [--->] REQUEST                        TYPE        /NEPTUNE/DATA_REQUEST
+* | [<---] RETURN                         TYPE        /NEPTUNE/AJAX_RETURN
+* | [<-->] NAVIGATION                     TYPE        /NEPTUNE/AJAX_NAVIGATION
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD /NEPTUNE/IF_NAD_SERVER~HANDLE_ON_AJAX.
+
+    CASE ajax_id.
+      WHEN 'INIT'.
+        init( ).
+      WHEN 'GET_PO_DETAILS'.
+        get_po_details( ).
+      WHEN 'SAVE'.
+        save_matdoc( ).
+      WHEN OTHERS.
+        RETURN.
+    ENDCASE.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_GR_PO->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_REQUEST
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* | [--->] KEY_ID                         TYPE        STRING(optional)
+* | [--->] KEY                            TYPE        STRING
+* | [--->] REQUEST                        TYPE        /NEPTUNE/DATA_REQUEST
+* | [<-->] NAV_TO                         TYPE        STRING
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD /NEPTUNE/IF_NAD_SERVER~HANDLE_ON_REQUEST.
+    RETURN.
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_GR_PO->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_RESPONSE
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* | [--->] EVENT_ID                       TYPE        STRING
+* | [--->] EVENT_KEY                      TYPE        STRING
+* | [--->] KEY_ID                         TYPE        STRING(optional)
+* | [--->] KEY                            TYPE        STRING
+* | [--->] REQUEST                        TYPE        /NEPTUNE/DATA_REQUEST
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  method /NEPTUNE/IF_NAD_SERVER~HANDLE_ON_RESPONSE.
+    RETURN.
+  endmethod.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_GR_PO->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SUBMIT
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] EVENT_ID                       TYPE        STRING
+* | [--->] EVENT_VALUE                    TYPE        STRING(optional)
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* | [--->] REQUEST                        TYPE        /NEPTUNE/DATA_REQUEST
+* | [<-->] NAV_TO                         TYPE        STRING
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  method /NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SUBMIT.
+    RETURN.
+  endmethod.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_GR_PO->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SYNC_IN
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING(optional)
+* | [--->] SYNC_ID                        TYPE        STRING(optional)
+* | [--->] LASTSYNCDATE                   TYPE        STRING(optional)
+* | [--->] IT_SYNC_DATA                   TYPE        /NEPTUNE/SYNC_DATA_TT(optional)
+* | [<---] EX_STATUS                      TYPE        /NEPTUNE/SYNC_HEADER
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  method /NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SYNC_IN.
+    RETURN.
+  endmethod.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Public Method ZCL_SAMPLE_AFS_GR_PO->/NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SYNC_OUT
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] APPLID                         TYPE        STRING
+* | [--->] LASTSYNCDATE                   TYPE        STRING
+* | [--->] SERVER                         TYPE REF TO /NEPTUNE/CL_NAD_SERVER
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  method /NEPTUNE/IF_NAD_SERVER~HANDLE_ON_SYNC_OUT.
+    RETURN.
+  endmethod.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_GR_PO->GET_PO_DETAILS
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD get_po_details.
+
+    DATA: lv_ebeln TYPE ebeln,
+          lv_docno TYPE aufnr,
+          lv_lifnr TYPE lifnr,
+          lv_msg   TYPE bapi_msg.
+
+    CALL FUNCTION 'CONVERSION_EXIT_ALPHA_INPUT'
+      EXPORTING
+        input  = gs_search_param-po_num
+      IMPORTING
+        output = lv_ebeln.
+
+    SELECT SINGLE ebeln,
+           bukrs,
+           bsart,
+           bedat,
+           lifnr,
+           ekorg,
+           ekgrp,
+           waers
+      FROM ekko
+      INTO CORRESPONDING FIELDS OF @gs_po
+      WHERE ebeln = @lv_ebeln
+        AND bstyp = @gc_bstyp_f
+        AND loekz = @space
+        AND procstat IN ('05','02').
+
+    IF sy-subrc <> 0.
+      gs_message = VALUE #( type = 'E'  message = 'Purchase Order Not Found!' ).
+      RETURN.
+    ENDIF.
+
+    lv_docno = |{ lv_ebeln ALPHA  = IN }|.
+    DATA(lo_po) = NEW cl_mmim_gr4po( ).
+    lo_po->get_pred_document(
+      EXPORTING
+        iv_pred_document   = lv_docno
+      IMPORTING
+        es_header          = DATA(ls_po)
+        et_item            = DATA(lt_po_items)
+        et_stocktypes      = DATA(lt_stock_types)
+        et_return          = DATA(lt_return)
+      EXCEPTIONS
+        document_not_found = 1                " Requested document could not be found
+        document_is_locked = 2                " Requested document is locked
+        error_reading_po   = 3                " Error reading the Purchase Order
+        OTHERS             = 4 ).
+
+    CASE sy-subrc.
+      WHEN 0.
+      WHEN 1.
+        MESSAGE e064(m7) INTO lv_msg WITH lv_ebeln.
+        gs_message = VALUE #( type = sy-msgty message = lv_msg ).
+        RETURN.
+      WHEN 2.
+        MESSAGE e006(me) INTO lv_msg WITH sy-msgv1 lv_ebeln.
+        gs_message = VALUE #( type = sy-msgty message = lv_msg ).
+        RETURN.
+      WHEN OTHERS.
+        MESSAGE e030(m7) INTO lv_msg WITH lv_ebeln.
+        gs_message = VALUE #( type = sy-msgty message = lv_msg ).
+        RETURN.
+    ENDCASE.
+    gs_po-lifnr     = ls_po-lifnr.
+    gs_po-lifnr_txt = ls_po-name1_gp.
+    gs_po-bsart     = ls_po-bsart.
+    gs_po-bsart_txt = ls_po-batxt.
+    gs_po-ebeln     = lv_ebeln.
+    gs_po-bsart_txt = ls_po-batxt.
+    gs_po-lifnr_txt = ls_po-name1_gp.
+    SELECT SINGLE ekotx
+           INTO gs_po-ekorg_txt
+           FROM t024e
+           WHERE ekorg = gs_po-ekorg.
+
+    SELECT SINGLE eknam
+           INTO gs_po-ekgrp_txt
+           FROM t024
+           WHERE ekgrp = gs_po-ekgrp.
+
+    get_po_header_status(
+      EXPORTING
+        iv_po_number          = lv_ebeln
+      IMPORTING
+        es_po_header_statuses = DATA(ls_po_header_statuses) ).
+    MOVE-CORRESPONDING ls_po_header_statuses TO gs_po.
+    gs_po-dlv_status = ls_po_header_statuses-status03.
+
+    LOOP AT lt_po_items ASSIGNING FIELD-SYMBOL(<ls_po_item>).
+      DATA(ls_po_item_gr) = CORRESPONDING ty_po_item( <ls_po_item> ).
+      ls_po_item_gr-ebeln = lv_ebeln.
+      ls_po_item_gr-ebelp = <ls_po_item>-posnr.
+      ls_po_item_gr-werks_txt = <ls_po_item>-werks_name.
+      ls_po_item_gr-lgort_txt = <ls_po_item>-lgobe.
+      CALL FUNCTION 'CONVERSION_EXIT_CUNIT_OUTPUT'
+        EXPORTING
+          input          = ls_po_item_gr-erfme
+        IMPORTING
+          output         = ls_po_item_gr-erfme_txt
+        EXCEPTIONS
+          unit_not_found = 1
+          OTHERS         = 2.
+      IF sy-subrc <> 0.
+        ls_po_item_gr-erfme_txt = ls_po_item_gr-erfme.
+      ENDIF.
+      CALL FUNCTION 'CONVERSION_EXIT_CUNIT_OUTPUT'
+        EXPORTING
+          input          = ls_po_item_gr-ofmngme
+        IMPORTING
+          output         = ls_po_item_gr-ofmngme_txt
+        EXCEPTIONS
+          unit_not_found = 1
+          OTHERS         = 2.
+      IF sy-subrc <> 0.
+        ls_po_item_gr-ofmngme_txt = ls_po_item_gr-ofmngme.
+      ENDIF.
+      CALL FUNCTION 'CONVERSION_EXIT_CUNIT_OUTPUT'
+        EXPORTING
+          input          = ls_po_item_gr-ordmgme
+        IMPORTING
+          output         = ls_po_item_gr-ordmgme_txt
+        EXCEPTIONS
+          unit_not_found = 1
+          OTHERS         = 2.
+      IF sy-subrc <> 0.
+        ls_po_item_gr-ordmgme_txt = ls_po_item_gr-ordmgme.
+      ENDIF.
+
+      ls_po_item_gr-erfmg = 0.
+      " GR quantity
+      ls_po_item_gr-grqmg = ls_po_item_gr-ordmg - ls_po_item_gr-ofmng.
+      ls_po_item_gr-grqme = ls_po_item_gr-ordmgme.
+      ls_po_item_gr-grqme_txt = ls_po_item_gr-ordmgme_txt.
+
+      APPEND ls_po_item_gr TO gt_po_items.
+    ENDLOOP.
+
+
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_GR_PO->GET_PO_HEADER_STATUS
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] IV_PO_NUMBER                   TYPE        EBELN
+* | [<---] ES_PO_HEADER_STATUSES          TYPE        MEPO_STATUS
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD GET_PO_HEADER_STATUS.
+
+    DATA: lr_po       TYPE REF TO cl_po_header_handle_mm,
+          ls_document TYPE mepo_document,
+          lv_result   TYPE mmpur_bool.
+
+    CREATE OBJECT lr_po.
+
+    ls_document-doc_type    = 'F'.
+    ls_document-process     = mmpur_po_process.
+    ls_document-trtyp       = 'A'.
+    ls_document-doc_key(10) = iv_po_number.
+
+    lr_po->po_initialize( im_document = ls_document ).
+
+* Read purchase order from database
+    lr_po->po_read(
+      EXPORTING
+        im_tcode     = 'ME23N'
+        im_trtyp     = ls_document-trtyp
+        im_aktyp     = ls_document-trtyp
+        im_po_number = iv_po_number
+        im_document  = ls_document
+      IMPORTING
+        ex_result    = lv_result ).
+
+    CHECK lv_result = mmpur_yes.
+
+    PERFORM get_status_header IN PROGRAM saplmepo
+                              CHANGING es_po_header_statuses.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_GR_PO->INIT
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD INIT.
+
+* Get Storage locations
+      SELECT werks, lgort, lgobe
+          FROM t001l
+          INTO TABLE @gt_storage_loc.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_GR_PO->SAVE_ATTACHMENT
+* +-------------------------------------------------------------------------------------------------+
+* | [--->] IV_MBLNR                       TYPE        MBLNR
+* | [--->] IV_MJAHR                       TYPE        MJAHR
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD SAVE_ATTACHMENT.
+
+    DATA lt_solix  TYPE STANDARD TABLE OF solix.
+    DATA lt_header TYPE STANDARD TABLE OF solisti1.
+    DATA ls_header TYPE solisti1.
+
+    DATA lv_folder_id      TYPE soodk.
+    DATA lv_object_id      TYPE soobjinfi1-object_id.
+    DATA lv_rolea          TYPE borident.
+    DATA lv_roleb          TYPE borident.
+    DATA lv_file_name(255) TYPE c.
+    DATA lv_file_type(9)   TYPE c.
+    DATA lv_length         TYPE i.
+    DATA lv_length_f       TYPE i.
+    DATA lv_length_e       TYPE i.
+    DATA lv_pre            TYPE string.
+    DATA lv_data           TYPE string.
+    DATA lv_datax          TYPE xstring.
+    DATA lv_doc_type       TYPE soodk-objtp.
+    DATA lv_doc_data       TYPE sodocchgi1.
+    DATA lv_doc_info       TYPE sofolenti1.
+    DATA lv_ajax_value     TYPE string.
+
+* Get Root Folder
+    CALL FUNCTION 'SO_FOLDER_ROOT_ID_GET'
+      EXPORTING
+        owner     = sy-uname
+        region    = 'B'
+      IMPORTING
+        folder_id = lv_folder_id.
+
+    CONCATENATE iv_mblnr iv_mjahr INTO lv_object_id.
+
+* Create New
+    LOOP AT gt_attach_new INTO gs_attachment WHERE content IS NOT INITIAL.
+
+*   Init
+      CLEAR lt_header.
+      CLEAR lt_solix.
+      CLEAR lv_datax.
+
+*   Split Mimetype
+      SPLIT gs_attachment-content AT ',' INTO lv_pre
+                                              lv_data.
+
+      CONCATENATE gs_attachment-description
+                  gs_attachment-file_ext
+                  INTO lv_file_name
+                  SEPARATED BY '.'.
+      lv_file_type = gs_attachment-file_ext.
+
+
+*   Set Document Type
+      CASE lv_file_type.
+
+        WHEN 'JPEG'.
+          lv_doc_type = 'JPG'.
+
+        WHEN 'XLSX'.
+          lv_doc_type = 'XLS'.
+
+        WHEN 'DOCX'.
+          lv_doc_type = 'DOC'.
+
+        WHEN 'PPTX'.
+          lv_doc_type = 'PPT'.
+
+        WHEN OTHERS.
+          lv_doc_type = lv_file_type.
+
+      ENDCASE.
+
+*   File Name
+      lv_length_f  = strlen( gs_attachment-description ).
+      lv_length_e  = strlen( lv_file_type ) + 1.
+      lv_length    = lv_length_f - lv_length_e.
+
+*   Original filename
+      CONCATENATE '&SO_FILENAME='
+                   lv_file_name
+                  INTO ls_header-line.
+
+      APPEND ls_header TO lt_header.
+
+*   Decode Base64
+      CALL FUNCTION 'SCMS_BASE64_DECODE_STR'
+        EXPORTING
+          input  = lv_data
+        IMPORTING
+          output = lv_datax
+        EXCEPTIONS
+          failed = 1
+          OTHERS = 2.
+
+*   Document Information
+      lv_doc_data-obj_name  = gs_attachment-description.
+      lv_doc_data-obj_descr = gs_attachment-description.
+      lv_doc_data-obj_langu = sy-langu.
+      lv_doc_data-doc_size  = xstrlen( lv_datax ).
+
+*   Convert to table
+      CALL METHOD cl_document_bcs=>xstring_to_solix
+        EXPORTING
+          ip_xstring = lv_datax
+        RECEIVING
+          rt_solix   = lt_solix.
+
+*   Insert Document
+      CALL FUNCTION 'SO_DOCUMENT_INSERT_API1'
+        EXPORTING
+          folder_id                  = lv_folder_id
+          document_data              = lv_doc_data
+          document_type              = lv_doc_type
+        IMPORTING
+          document_info              = lv_doc_info
+        TABLES
+          object_header              = lt_header
+          contents_hex               = lt_solix
+        EXCEPTIONS
+          folder_not_exist           = 1
+          document_type_not_exist    = 2
+          operation_no_authorization = 3
+          parameter_error            = 4
+          x_error                    = 5
+          enqueue_error              = 6
+          OTHERS                     = 7.
+
+*    Relation Keys
+      lv_rolea-objtype = 'BUS2017'.
+      lv_rolea-objkey  = lv_object_id.
+
+      lv_roleb-objtype = 'MESSAGE'.
+
+      CONCATENATE lv_folder_id
+                  lv_doc_info-object_id
+                  INTO lv_roleb-objkey RESPECTING BLANKS.
+
+*   Create Relation
+      CALL FUNCTION 'BINARY_RELATION_CREATE_COMMIT'
+        EXPORTING
+          obj_rolea      = lv_rolea
+          obj_roleb      = lv_roleb
+          relationtype   = 'ATTA'
+        EXCEPTIONS
+          no_model       = 1
+          internal_error = 2
+          unknown        = 3
+          OTHERS         = 4.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+
+* <SIGNATURE>---------------------------------------------------------------------------------------+
+* | Instance Private Method ZCL_SAMPLE_AFS_GR_PO->SAVE_MATDOC
+* +-------------------------------------------------------------------------------------------------+
+* +--------------------------------------------------------------------------------------</SIGNATURE>
+  METHOD SAVE_MATDOC.
+
+    DATA lt_items    TYPE STANDARD TABLE OF bapi2017_gm_item_create.
+    DATA lt_return   TYPE bapiret2_t.
+
+    DATA lv_mat_doc  TYPE bapi2017_gm_head_ret-mat_doc.
+    DATA lv_mat_year TYPE bapi2017_gm_head_ret-doc_year.
+
+    LOOP AT gt_po_items ASSIGNING FIELD-SYMBOL(<ls_po_item>) WHERE select IS NOT INITIAL.
+
+      DATA(ls_item) = VALUE bapi2017_gm_item_create( material = <ls_po_item>-matnr
+                                                     plant    = <ls_po_item>-werks
+                                                     stge_loc = <ls_po_item>-lgort
+                                                     move_type  = '101'
+                                                     mvt_ind    = 'B'
+                                                     entry_qnt  = <ls_po_item>-erfmg "menge_r
+                                                     entry_uom  = <ls_po_item>-erfme "meins
+                                                     quantity   = <ls_po_item>-erfmg "menge_r
+                                                     base_uom   = <ls_po_item>-erfme "meins
+                                                     po_number  = <ls_po_item>-ebeln
+                                                     po_item    = <ls_po_item>-ebelp ).
+
+      IF <ls_po_item>-elikz = 'X'.
+        ls_item-no_more_gr = 'X'.
+      ENDIF.
+
+      APPEND ls_item TO lt_items.
+
+    ENDLOOP.
+
+    " Post Goods Receipt
+    CALL FUNCTION 'BAPI_GOODSMVT_CREATE'
+      EXPORTING
+        goodsmvt_header  = VALUE bapi2017_gm_head_01( pstng_date      = gs_po-budat
+                                                      doc_date        = gs_po-bldat
+                                                      pr_uname        = sy-uname
+                                                      ver_gr_gi_slip  = '1'
+                                                      header_txt      = gs_po-header_txt
+                                                      bill_of_lading  = gs_po-bill_of_lading
+                                                      ref_doc_no      = gs_po-ref_doc_no
+                                                      gr_gi_slip_no   = gs_po-gr_gi_slip_no
+                                                      ver_gr_gi_slipx = abap_true )
+        goodsmvt_code    = '01'
+      IMPORTING
+        materialdocument = lv_mat_doc
+        matdocumentyear  = lv_mat_year
+      TABLES
+        goodsmvt_item    = lt_items
+        return           = lt_return.
+
+    IF lv_mat_doc IS NOT INITIAL.
+      " Commit Work
+      CALL FUNCTION 'BAPI_TRANSACTION_COMMIT'.
+      MESSAGE s012(migo) WITH  lv_mat_doc INTO DATA(lv_msg).
+      gs_message = VALUE #( id = sy-msgid type = sy-msgty number = sy-msgno message_v1 = sy-msgv1 message = lv_msg  ).
+       save_attachment( iv_mblnr = lv_mat_doc iv_mjahr = lv_mat_year ).
+    ELSE.
+      CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'.
+      DELETE lt_return WHERE type NA 'AEX'.
+      IF lt_return IS NOT INITIAL.
+        gs_message = lt_return[ 1 ].
+      ENDIF.
+    ENDIF.
+
+  ENDMETHOD.
+ENDCLASS.
